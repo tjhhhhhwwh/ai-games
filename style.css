@@ -872,7 +872,8 @@ h3 {
   line-height: 1.4;
   margin: 7px 0;
 }
-h3 button {
+h3 button,
+h3 a {
   display: block;
   overflow: hidden;
   white-space: nowrap;
@@ -897,7 +898,8 @@ h3 button {
   gap: 6px;
   margin-top: 15px;
 }
-.tags button:not(.visit) {
+.tags button:not(.visit),
+.tags span {
   border-radius: 5px;
   background: #263b55;
   color: #bbd7f3;
@@ -1143,7 +1145,8 @@ body:has(dialog[open]) {
   .body {
     padding: 12px 14px 15px;
   }
-  .tags button:not(.visit) {
+  .tags button:not(.visit),
+  .tags span {
     padding: 4px 7px;
   }
   #hero:before {
@@ -1591,5 +1594,147 @@ body:has(dialog[open]) {
   *:after {
     transition: none !important;
     animation: none !important;
+  }
+}
+.submit-link {
+  color: #b6ddff;
+  font-weight: 650;
+  gap: 4px;
+  white-space: nowrap;
+}
+.submit-link span {
+  font-size: 19px;
+}
+#topics {
+  display: flex;
+  width: 100%;
+  height: auto;
+  gap: 6px;
+  margin: 6px 0 15px;
+  overflow: auto;
+  scrollbar-width: none;
+  justify-content: flex-start;
+  padding: 2px 0;
+}
+#topics a {
+  flex: none;
+  padding: 7px 13px;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.5;
+  height: auto;
+  border-radius: 8px;
+}
+#topics a[aria-current] {
+  color: #a5deff;
+  background: #203851;
+}
+#topics a[aria-current]:after {
+  display: none;
+}
+#topics a[href='#originals'] {
+  color: #74e7cc;
+}
+#topics a[href='#originals']:before {
+  content: '▶';
+  font-size: 11px;
+}
+.own #chips,
+.own #genres,
+.own .actions {
+  display: none;
+}
+.own #note {
+  margin: 10px 0 20px;
+  padding: 14px 18px;
+  border-left: 3px solid #78e5cf;
+  background: #193148;
+  color: #c7e6fc;
+  font-size: 14px;
+}
+.game .open {
+  position: relative;
+}
+.inhouse {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 9px;
+  color: #a6ffdf;
+  background: #0a2f3edb;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  box-shadow: 0 1px 8px #0002;
+}
+.inhouse svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.list .inhouse {
+  display: none;
+}
+@media (max-width: 1020px) {
+  header nav {
+    gap: 15px;
+  }
+  header nav a {
+    gap: 4px;
+    font-size: 14px;
+  }
+  header nav svg {
+    display: none;
+  }
+  .bar {
+    gap: 18px;
+  }
+}
+@media (max-width: 840px) {
+  .bar {
+    gap: 9px;
+  }
+  header nav {
+    gap: 6px;
+  }
+  header nav a {
+    font-size: 13px;
+  }
+  #topics a {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 420px) {
+  .submit-link span {
+    display: none;
+  }
+  .tools {
+    gap: 10px;
+  }
+  .submit-link {
+    font-size: 13px;
+  }
+  header nav a {
+    font-size: 12px;
+  }
+  .brand span {
+    font-size: 15px;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .brand img {
+    width: 28px;
+    margin-right: 1px;
+  }
+  #random {
+    padding: 0 7px;
+  }
+  #random svg {
+    display: none;
   }
 }

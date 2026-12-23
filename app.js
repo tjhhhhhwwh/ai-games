@@ -37,48 +37,40 @@ const external = (url, label, cls = '') =>
   /^https?:\/\//.test(url)
     ? `<a href="${esc(url)}" class="${cls}" rel="noopener noreferrer" target="_blank">${label} ${icon('arrow')}</a>`
     : '';
-const { games, prompts } = catalog;
+const { games, prompts, editions } = catalog;
+const internal = (id, label, cls = '') => `<a class="${cls}" href="./games/${id}.html">${label}</a>`;
+const playLink = (g, cls = '') => internal(g.id, `立即玩 ${icon('play')}`, cls);
+const original = (g) => g.id.startsWith('hw-');
+const promptLink = (g) =>
+  original(g) ? internal(g.gameId, '关联作品', 'visit') : external(g.url, '参考来源', 'visit');
+const topics = [
+  { id: 'catalog', title: '全部作品' },
+  { id: 'recent', title: '最新收录' },
+  { id: 'originals', title: '站内可玩' },
+  ...editions.topics,
+];
+$('#topics').innerHTML = topics.map((t) => `<a href="#${t.id}">${esc(t.title)}</a>`).join('');
+let shelf;
 const entries = new Map([...games, ...prompts].map((g) => [g.id, g]));
-const models = ['GPT-6.3 Astra', 'GPT-Ada', 'Claude Opus 5.6'];
+
 const short = (s) => s.replace('Claude ', '');
 const isPrompt = (g) => typeof g.text === 'string';
-const norm = (url) => (url || '').replace(/\/$/, '');
+
 const title = (g) => g.title.split('（')[0] || g.title;
 const description = (g) => g.title.match(/（(.+)）$/)?.[1] || g.note;
 const accessible = (g) => /可玩$|可访问/.test(g.status) && !/未确认|失败/.test(g.status);
-const features = [
-  ['c1-002', 'valley', '看一座山谷小镇慢慢长大'],
-  ['c3-018', 'express', '在霓虹都市里自由驰骋'],
-  ['c1-007', 'vespers', '探入月光下的哥特教堂'],
-  ['c1-003', 'ink', '飞越十公里水墨山河'],
-  ['c6-003', 'rally', '在糖果赛道上练习漂移'],
-  ['c2-001', 'abyss', '驾驶小潜艇探索外星海底'],
-].map(([id, art, caption]) => ({ game: entries.get(id), art, caption }));
+const features = editions.featured.map(([id, art, caption]) => ({ game: entries.get(id), art, caption }));
 const featured = features.map((f) => f.game);
-const leads = [
-  'c1-003',
-  'c2-003',
-  'c6-003',
-  'c1-009',
-  'c1-004',
-  'c3-006',
-  'c1-002',
-  'c3-018',
-  'c1-007',
-  'c1-011',
-  'c1-006',
-  'c2-001',
-  'c4-004',
-].map((id) => entries.get(id));
+const leads = editions.leads.map((id) => entries.get(id));
 const picks = [...new Set([...leads, ...games])];
 const promptsByGame = new Map();
 for (const p of prompts) {
-  const url = norm(p.game_url);
-  if (!url) continue;
-  if (!promptsByGame.has(url)) promptsByGame.set(url, []);
-  promptsByGame.get(url).push(p);
+  const id = p.gameId;
+  if (!id) continue;
+  if (!promptsByGame.has(id)) promptsByGame.set(id, []);
+  promptsByGame.get(id).push(p);
 }
-const linkedPrompts = (g) => promptsByGame.get(norm(g.url)) || [];
+const linkedPrompts = (g) => promptsByGame.get(g.id) || [];
 $('#game-total').textContent = games.length;
 $('#prompt-total').textContent = prompts.length;
 let toastTimer;
@@ -170,7 +162,8 @@ function chips() {
   const chip = (kind, v, label, selected, n) =>
     `<button data-${kind}="${esc(v)}" aria-pressed="${v === selected}">${esc(label)}${n === undefined ? '' : `<small>${n}</small>`}</button>`;
   const pool =
-    tab === 'games' ? games : tab === 'prompts' ? prompts : [...saved].map((id) => entries.get(id));
+    tab === 'games' ? selectedGames() : tab === 'prompts' ? prompts : [...saved].map((id) => entries.get(id));
+  const models = [...new Set(pool.map((g) => g.model))];
   $('#chips').innerHTML =
     chip('model', '', '全部模型', model, pool.length) +
     models.map((m) => chip('model', m, short(m), model, pool.filter((g) => g.model === m).length)).join('');
@@ -211,42 +204,80 @@ function reset() {
   chips();
   render();
 }
+function selectedGames() {
+  if (shelf.id === 'originals') return games.filter((g) => g.engine);
+  if (shelf.id === 'recent') return [...games].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 24);
+  if (shelf.games) return shelf.games.map((id) => entries.get(id));
+  return picks;
+}
 function route() {
+  shelf = topics.find((t) => location.hash === '#' + t.id) || topics[0];
   tab = location.hash === '#prompts' ? 'prompts' : location.hash === '#favorites' ? 'favorites' : 'games';
   const game = tab === 'games',
     pr = tab === 'prompts';
-  const name = game ? '游戏大厅' : pr ? 'Prompt 库' : '我的收藏';
+  const originals = game && shelf.id === 'originals';
+  const home = game && shelf.id === 'catalog';
+  const name = game
+    ? home
+      ? '游戏大厅'
+      : originals
+        ? '幻湾原创'
+        : shelf.title
+    : pr
+      ? 'Prompt 库'
+      : '我的收藏';
   document.title = `${name} · 幻湾 Arcade`;
-  $$('nav a').forEach((a) => {
-    if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
+  $('#topics').hidden = !game;
+  $('#topics').scrollLeft = 0;
+  $$('#topics a').forEach((a) => {
+    if (a.hash === `#${shelf.id}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $$('header nav a').forEach((a) => {
+    if (a.dataset.tab === (originals ? 'originals' : tab)) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
 
-  $('#spotlight').hidden = !game;
+  $('#spotlight').hidden = !home;
+  document.body.classList.toggle('own', originals);
   $('.view').hidden = !game;
-  $('#grid').classList.toggle('list', game && $('#list-view').getAttribute('aria-pressed') === 'true');
+  $('#grid').classList.toggle(
+    'list',
+    game && !originals && $('#list-view').getAttribute('aria-pressed') === 'true',
+  );
   document.body.dataset.tab = tab;
-  $('#hero').hidden = !game;
-  $('#section-name').textContent = game ? '游戏目录' : name;
+  $('#hero').hidden = !home;
+  $('#section-name').textContent = home ? '游戏目录' : name;
   $('#section-icon').innerHTML = icon(game ? 'grid' : pr ? 'code' : 'heart');
   $('#search').placeholder = game ? '搜索游戏、作者、标签…' : pr ? '搜索提示词、主题、作者…' : '搜索收藏…';
-  $('#note').hidden = game;
-  $('#note').textContent = pr
-    ? '以下为幻湾按公开主题编写的练习，不是作者原文。模型与作者信息来自参考项目，点击「参考来源」查看原帖。'
-    : '仅保存在当前浏览器，清除网站数据会移除收藏。';
+  $('#note').hidden = game && !originals && shelf.id !== 'recent';
+  $('#note').textContent = originals
+    ? '手机和电脑都能直接玩。打开游戏页，向下翻可查看配套中文创作练习。'
+    : game
+      ? '按收录日期选出最近 24 个入口，不代表作品发布日期。'
+      : pr
+        ? '幻湾独立编写的创作练习。原创实战可边玩边学；其他参考主题不代表原作者的提示词原文。'
+        : '仅保存在当前浏览器，清除网站数据会移除收藏。';
   $('#collection').parentElement.hidden = $('#access').hidden = $('#with-prompts').hidden = !game;
   $('#source-box').hidden = $('#kind-box').hidden = game;
   $('dialog').close();
+  const currentTopic = $('#topics [aria-current]');
+  if (game && currentTopic)
+    $('#topics').scrollLeft = Math.max(0, currentTopic.offsetLeft - $('#topics').offsetLeft - 50);
   setPanel(false);
   reset();
-  if (game) slide(0);
+  if (home) slide(0);
   else clearTimeout(timer);
   if (location.hash === '#catalog') browse();
   else scrollTo(0, 0);
 }
 function filterList() {
   let arr =
-    tab === 'games' ? picks : tab === 'prompts' ? prompts : [...saved].reverse().map((id) => entries.get(id));
+    tab === 'games'
+      ? selectedGames()
+      : tab === 'prompts'
+        ? prompts
+        : [...saved].reverse().map((id) => entries.get(id));
   const q = $('#search').value.toLowerCase().trim();
   arr = arr.filter((g) => {
     if (model && model !== g.model) return false;
@@ -281,25 +312,31 @@ function filterList() {
 function gameCard(g) {
   const linked = linkedPrompts(g).length;
   const label = /下载/.test(g.status) ? '下载说明' : accessible(g) ? '前往作品' : '查看入口';
-  const action = /下载/.test(g.status)
-    ? `<button class="visit" data-open="${g.id}">${label}</button>`
-    : external(g.url, label, 'visit');
+  const action = g.engine
+    ? playLink(g, 'visit')
+    : /下载/.test(g.status)
+      ? `<button class="visit" data-open="${g.id}">${label}</button>`
+      : external(g.url, label, 'visit');
   return `<article class="card game">
-    <button data-open="${g.id}" class="open" aria-label="查看 ${esc(g.title)}">${image(g)}</button>${heart(g)}
+    <button data-open="${g.id}" class="open" aria-label="查看 ${esc(g.title)}">${image(g)}${g.engine ? `<span class="inhouse">${icon('play')} 站内可玩</span>` : ''}</button>${heart(g)}
     <div class="body">
       <div class="byline"><span>${icon('user')}<span>${esc(g.author || '未标注作者')}</span></span>${linked ? `<button class="practice" data-open="${g.id}">${icon('code')} Prompt · ${linked}</button>` : ''}</div>
-      <h3><button data-open="${g.id}">${esc(title(g))}</button></h3>
+      <h3>${internal(g.id, esc(title(g)))}</h3>
       <p>${esc(g.note || description(g))}</p>
       <div class="tags">${g.tags
         .slice(0, 3)
-        .map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`)
+        .map((t) =>
+          shelf.id === 'originals'
+            ? `<span>${esc(t)}</span>`
+            : `<button data-tag="${esc(t)}">${esc(t)}</button>`,
+        )
         .join('')}${action}</div>
     </div></article>`;
 }
 const block = (g) => `<pre class="loaded">${esc(g.text)}</pre>`;
 const copyButton = (g) => `<button data-copy="${g.id}" class="copy">${icon('copy')}复制</button>`;
 function promptCard(g) {
-  return `<article class="card prompt"><div class="meta">${short(g.model)} · ${languages[g.language]} · ${esc(g.kind)}</div>${heart(g)}<h3><button class="open" data-open="${g.id}">${esc(g.title)}</button></h3><p>幻湾练习 · 参考：${esc(g.author)}</p>${block(g)}<div class="row"><button class="primary" data-open="${g.id}">查看全文 ${icon('right')}</button>${copyButton(g)}${external(g.url, '参考来源', 'visit')}</div></article>`;
+  return `<article class="card prompt"><div class="meta">${esc(short(g.model))} · ${languages[g.language]} · ${esc(g.kind)}</div>${heart(g)}<h3><button class="open" data-open="${g.id}">${esc(g.title)}</button></h3><p>${original(g) ? '幻湾原创 · ' + esc(g.topic) : '幻湾练习 · 参考：' + esc(g.author)}</p>${block(g)}<div class="row"><button class="primary" data-open="${g.id}">查看全文 ${icon('right')}</button>${copyButton(g)}${promptLink(g)}</div></article>`;
 }
 function render(append = false) {
   if (!append) {
@@ -337,7 +374,7 @@ function detail(g) {
   const pr = isPrompt(g),
     linked = pr ? [] : linkedPrompts(g);
   $('#detail').innerHTML =
-    `${pr ? '' : image(g)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · 幻湾练习' : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${pr ? '参考作者：' : ''}${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) + `<p>参考主题：${esc(g.topic)}。上方为独立练习，并非原帖逐字摘录。</p>` : `<p>${esc(g.note)}</p>`}${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${heart(g)}${external(pr ? g.url : g.source, pr ? '参考来源' : '来源')}${pr ? external(g.game_url, '相关游戏') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
+    `${pr ? '' : image(g)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · 幻湾练习' : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${pr && !original(g) ? '参考作者：' : ''}${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) + `<p>参考主题：${esc(g.topic)}。上方为独立练习，并非原帖逐字摘录。</p>` : `<p>${esc(g.note)}</p>`}${g.evidence ? `<p>制作说明：${esc(g.evidence)}</p>` : ''}${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : g.engine ? playLink(g, 'primary') : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${heart(g)}${pr ? promptLink(g) : external(g.source, g.engine ? '查看代码' : '来源')}${pr ? (!original(g) && g.gameId ? internal(g.gameId, '关联作品') : '') : !g.engine ? internal(g.id, '详情页') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
   updateStars();
   if (!$('dialog').open) $('dialog').showModal();
   $('dialog').scrollTop = 0;
@@ -349,7 +386,7 @@ function schedule() {
   clearTimeout(timer);
   if (
     !paused &&
-    tab === 'games' &&
+    !$('#spotlight').hidden &&
     !document.hidden &&
     !$('dialog').open &&
     !$('#spot').matches(':hover, :focus-within')
@@ -366,7 +403,7 @@ function slide(index) {
       return `<article class="pick"><button class="pick-hit" data-open="${g.id}">
     <img src="./art/${art}.png" alt="">
     <span class="serial">0${pos + 1} <i></i> ${esc(g.tags[0])}</span>
-    <span class="caption"><strong>${esc(title(g))}</strong>${caption}</span>
+    <span class="caption"><strong>${esc(title(g))}</strong>${esc(caption)}</span>
     <span class="enter">${icon('right')}</span></button></article>`;
     })
     .join('');
@@ -475,7 +512,14 @@ document.addEventListener('click', (e) => {
     }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === '/' && !$('dialog').open && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') {
+  if (
+    e.key === '/' &&
+    !document.body.classList.contains('own') &&
+    !$('dialog').open &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    e.target.tagName !== 'INPUT'
+  ) {
     e.preventDefault();
     browse();
     $('#search').focus({ preventScroll: true });

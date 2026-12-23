@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水浒点将录 · 幻湾 Arcade</title><meta name="description" content="今日原作者公开文章和试玩回复；文章说明开发/补丁在15—17日，不宣称18日从零完成。需免费注册，本轮未注册、未登录后台或完成120关；6套复盘模板与原话节选独立收录。"><link rel="canonical" href="https://tjhhhhhwwh.github.io/ai-games/games/c16-018.html">
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="../game.css?v=6">
+<script defer src="../play.js?v=6"></script></head>
+<body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../#catalog">← 返回游戏目录</a></div></header>
+<main class="station"><section class="sheet ">
+<div class="intro-game"><div class="meta">外部作品 · GPT-6.3 Astra</div><h1>水浒点将录</h1><p>今日原作者公开文章和试玩回复；文章说明开发/补丁在15—17日，不宣称18日从零完成。需免费注册，本轮未注册、未登录后台或完成120关；6套复盘模板与原话节选独立收录。</p>
+<p class="status">收录时：页面可访问（未实际试玩）。外部状态可能变化，请留意登录和下载要求。</p><div class="game-actions"><a class="primary" href="https://shuibo.mianbaoai.com/" target="_blank" rel="noopener noreferrer">前往作品 ↗</a><a class="" href="https://x.com/situking/status/2133813550154211803" target="_blank" rel="noopener noreferrer">参考来源 ↗</a></div>
+</div></section>
+<div class="credit">司徒K · 2026-12-18 收录 · 策略 / 水浒 / 联机 </div>
+<section><h2>配套创作练习 <small>17</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="astra-p6-001"><summary>群英战棋 · 迭代计划</summary><pre>为浏览器回合制战棋整理长线迭代计划。先验证招募、编队、布阵和战后保存的完整流程，再分别扩充敌方行为与地图机制。每一轮只改变一项规则，记录旧存档和当前关卡是否仍可用。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p6-002"><summary>群英战棋 · 数值模拟</summary><pre>针对【某职业过强】提出三种可以被数据推翻的解释。固定双方预算，分别改变地形、先后手和行动距离做对照。比较胜率、平均回合和剩余兵力，区分样本不足与可重复的失衡。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p6-003"><summary>群英战棋 · 协作接口</summary><pre>把战斗结算、阵容编辑和战报展示拆成独立模块。约定角色编号、行动事件、伤害结果和回合结束信号的字段类型。提供一份模拟战报，让界面在战斗逻辑尚未完成时也可验证。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p6-004"><summary>群英战棋 · 端到端测试</summary><pre>从空白存档开始，通过真实按钮招募两名角色、编队、完成战斗并重载。逐步核对界面和持久化状态。故意让奖励结算少写一项，确认测试能明确报错，再恢复正确逻辑重跑。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p6-005"><summary>群英战棋 · 十二张头像</summary><pre>为十二位原创古代旅人排一张四列三行头像表。固定眼线、光源和裁切范围，用发型、衣领与表情区分职业。按稳定编号导出单图，检查缩小到四十八像素后是否仍能互相辨认。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p6-006"><summary>群英战棋 · 小传校对</summary><pre>把我提供的人物资料整理成可检索的小传。每人包含别名、事迹、阵营、资料出处和存疑标记。将文献事实与游戏虚构分栏，检查重复人物和时间冲突，证据不足时不要补造经历。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-082"><summary>群英战棋 · 自动回归</summary><pre>在限定的二十分钟内重复运行战棋的招募、战斗、结算和读取流程。每次记录随机种子与首个异常回合。优先复现最短失败案例，完成后输出实际通过次数和未覆盖的特殊技能。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-083"><summary>群英战棋 · 战技差异化</summary><pre>选取六个仅有伤害倍率差异的技能，分别改成换位、护送、截击、诱导、蓄力和撤离。写明作用范围、代价和可反制方式。用同一张狭桥地图演示为什么它们会改变玩家决策。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-084"><summary>群英战棋 · 关卡扩展</summary><pre>以现有二十四关为基础规划一百二十关。按地形、目标、资源和敌方战术组成关卡矩阵，排除只增加生命值的变体。先实现三个跨度不同的样关，验证难度变化能由新决策解释。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-085"><summary>群英战棋 · 全收集之后</summary><pre>为收齐一百零八个角色的玩家设计可重复挑战。每周从已有角色中抽取一组并给出公开限制，让非主力也能发挥作用。奖励只提供新阵型与战报收藏，不让数值无限膨胀。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-086"><summary>群英战棋 · 存档字段</summary><pre>列出战棋存档中人物、装备、关卡和设置的唯一写入模块。区分长期数据与可重新计算的战斗属性。给出最小存档样例，并验证读取后不会重复叠加装备加成。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-087"><summary>群英战棋 · 随机事件</summary><pre>让战斗逻辑独占战斗随机序列，动画和音效使用独立序列。每次行动记录输入、回合和结果。用同一组操作分别开关粒子效果，确认两份战报中的命中与伤害完全相同。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-088"><summary>群英战棋 · 旧档迁移</summary><pre>为两个旧存档版本编写逐级迁移步骤。先备份原数据，对缺失字段填入明确默认值，保留无法识别的扩展项。重复执行迁移不应再次发放资源，失败时能恢复旧档。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-089"><summary>群英战棋 · 事件隔离</summary><pre>将编队面板和战斗面板的样式限制在各自容器中。打开面板时注册操作事件，关闭时清理。连续切换二十次后按一次确认键，验证只触发当前面板的一次提交。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-090"><summary>群英战棋 · 交付检查</summary><pre>为一个战棋子任务写交付记录，列明变更文件、输入输出、依赖假设和仍未解决的边界情况。提供正常与异常各一个可运行示例，附上能撤销本次变更而不影响其他模块的步骤。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-091"><summary>群英战棋 · 头像风格卡</summary><pre>设定一套原创水墨战棋头像规范。固定三分之二侧脸、左上柔光和米白纸张底色，预留头饰空间。分别绘制军师、船工和游医作为基准，统一线条密度但保留不同轮廓。</pre><button class="copy">复制练习</button></details>
+<details id="astra-p1-092"><summary>群英战棋 · 面部识别点</summary><pre>Design a portrait of an original caravan guard with a blue-gray birthmark running from the left temple toward the cheek. Keep it on the same anatomical side across front and three-quarter views. Use muted cloth, a plain backdrop and clear ink contours.</pre><button class="copy">复制练习</button></details></section>
+<section><h2>接着探索</h2><div class="related-games"><a href="./hw-trail.html">星港航线 →</a><a href="./c9-009.html">Chronicle of Conquest →</a><a href="./c13-017.html">Age of Vibe Coders / Earthworks RTS →</a></div></section>
+<footer><a href="../#prompts">Prompt 库</a> · <a href="../CREDITS.txt">数据来源与许可</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>

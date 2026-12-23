@@ -1,0 +1,237 @@
+.top,
+.game-line,
+.game-actions,
+#level,
+.related-games {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.top,
+.game-line {
+  justify-content: space-between;
+}
+.top {
+  min-height: 64px;
+  color: #daeaff;
+  font-weight: 600;
+}
+.station {
+  width: min(960px, 92%);
+  margin: 36px auto 0;
+  overflow-wrap: anywhere;
+}
+.station section {
+  margin-bottom: 22px;
+}
+.station section:not(.sheet) {
+  margin: 32px 0;
+}
+.station h1 {
+  font-size: clamp(28px, 4.3vw, 44px);
+  text-shadow: 0 3px #254167;
+  letter-spacing: 0;
+}
+.station h2 {
+  font-size: 21px;
+}
+.station h2 small {
+  color: var(--blue);
+}
+.station p,
+.credit {
+  color: #bdd0e9;
+  font-size: 15px;
+  line-height: 1.8;
+  margin: 12px 0;
+}
+.credit,
+.station .status {
+  font-size: 13px;
+  color: #95afca;
+}
+.credit a,
+.station footer a {
+  color: var(--blue);
+}
+.sheet {
+  padding: clamp(20px, 4vw, 42px);
+  border: 1px solid #355073;
+  border-radius: 20px;
+  background: linear-gradient(115deg, #1b324f, #142238 70%);
+  box-shadow: 0 15px 55px #050b1738;
+}
+.local {
+  display: grid;
+  grid-template-columns: 1fr 46%;
+  align-items: center;
+  gap: 5%;
+}
+.game-actions {
+  margin-top: 20px;
+}
+.game-actions button,
+.game-actions a,
+#level button,
+.related-games a {
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-weight: 600;
+}
+.game-actions :not(.primary),
+#level button,
+.related-games a {
+  background: #203a5a;
+  border: 1px solid #39597a;
+}
+.game-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#level {
+  margin: 24px 0;
+}
+#level button {
+  padding: 7px 12px;
+}
+#level button[aria-pressed='true'] {
+  color: #112338;
+  background: #98ddff;
+}
+.game-line {
+  font-weight: 600;
+  color: #c2ecff;
+  margin-top: 20px;
+}
+#best {
+  font-size: 12px;
+  color: #73e1cb;
+}
+#message {
+  font-size: 14px;
+  color: #ffd893;
+  min-height: 3.6em;
+}
+#board {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 9px);
+  aspect-ratio: 1;
+  width: 100%;
+  padding: 3%;
+  background: #07172d;
+  border: 1px solid #48698c;
+  border-radius: 18px;
+  box-shadow: inset 0 6px 24px #0005;
+}
+#board button {
+  min-height: 0;
+  font: 700 clamp(18px, 5vw, 32px)/1 system-ui;
+  border-radius: 14%;
+  background: #233c61;
+  color: #9bbbee;
+  box-shadow:
+    inset 0 -4px #0e274c,
+    inset 0 2px #ffffff1c;
+  touch-action: manipulation;
+}
+#board button:active {
+  transform: translateY(2px);
+}
+#board .lit {
+  background: #ffd891;
+  color: #b85426;
+  box-shadow:
+    0 0 18px #ffc06144,
+    inset 0 -5px #e5954f;
+}
+#board .hint {
+  outline: 3px solid #48ffd7;
+  outline-offset: -4px;
+}
+#board[data-engine='pairs'] button {
+  background: repeating-linear-gradient(45deg, #234d7b 0 6px, #254971 6px 12px);
+  color: #9ad6fc;
+}
+#board[data-engine='pairs'] .revealed {
+  background: #c1eaff;
+  color: #112a54;
+}
+#board[data-engine='pairs'] .matched {
+  background: #194e59;
+  color: #78efcd;
+}
+#board .rock {
+  background: #101e34;
+  color: #435371;
+  cursor: default;
+  box-shadow: none;
+}
+#board .visited {
+  font-size: 16px;
+  color: #93ffeb;
+  background: #195260;
+}
+#board .here {
+  background: #9ff5dc;
+  color: #102741;
+}
+#board.won {
+  border-color: #7dffce;
+  box-shadow: 0 0 25px #6cffd63d;
+}
+.station details {
+  border: 1px solid var(--line);
+  padding: 15px 20px;
+  border-radius: 12px;
+  background: #17253b;
+  margin-top: 10px;
+}
+.station summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.station .related-games {
+  margin-top: 14px;
+}
+@media (max-width: 720px) {
+  .station {
+    margin-top: 16px;
+  }
+  .local {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+  .station p {
+    font-size: 14px;
+    margin: 7px 0;
+  }
+  .local h1 {
+    margin: 6px 0;
+  }
+  .game-line,
+  #level,
+  .game-actions {
+    margin: 12px 0 0;
+  }
+  #message {
+    min-height: auto;
+    font-size: 13px;
+  }
+  .game-actions button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  #board {
+    max-width: 380px;
+    justify-self: center;
+  }
+  .top .brand {
+    font-size: 17px;
+  }
+  .top a:last-child {
+    font-size: 12px;
+  }
+}

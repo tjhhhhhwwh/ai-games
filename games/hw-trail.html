@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星港航线 · 幻湾 Arcade</title><meta name="description" content="从发光的起点出发，避开礁石，一笔走遍所有星港。走进死角也可以撤回一步。"><link rel="canonical" href="https://tjhhhhhwwh.github.io/ai-games/games/hw-trail.html">
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="../game.css?v=6">
+<script defer src="../play.js?v=6"></script></head>
+<body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../#originals">← 返回原创专区</a></div></header>
+<main class="station"><section class="sheet local">
+<div class="intro-game"><div class="meta">幻湾原创 · 站内可玩</div><h1>星港航线</h1><p>从亮起的起点开始，每次横向或纵向移动一格。避开礁石，每个港口只经过一次。</p>
+<div id="level" aria-label="选择关卡"></div><div class="game-line"><span id="score"></span><span id="best"></span></div><p id="message" role="status"></p>
+<div class="game-actions"><button id="reset-game">重新开始</button><button id="undo">撤回</button><button id="hint">提示</button><button id="advance" class="primary" hidden>下一关</button></div>
+</div><div id="board" data-engine="trail" role="group" aria-label="星港航线游戏区"></div></section>
+<div class="credit">幻湾 Arcade · 2026-12-23 收录 · 解谜 / 路径 / 策略 <a class="" href="https://github.com/tjhhhhhwwh/ai-games/blob/main/play.js" target="_blank" rel="noopener noreferrer">查看代码 ↗</a></div>
+<section><h2>配套创作练习 <small>3</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-p-007"><summary>星港航线 · 判断一步是否合法</summary><pre>用二维网格表示港口、礁石和起点，将玩家已经走过的坐标保存为有序路径。只允许进入与末端曼哈顿距离等于 1 的未访问港口。对角线、跨行跳跃和重复访问都要拒绝，并在局内说明原因。</pre><button class="copy">复制练习</button></details>
+<details id="hw-p-008"><summary>星港航线 · 手工设计可解关卡</summary><pre>先在 4×4 方格纸上画一条有转折但不重复经过格子的路线，再把没走过的格子标为礁石。仅向玩家显示起点和礁石。写一个验证函数，检查参考路线无重复、相邻两点正交且最后覆盖所有港口。至少再设计一关带死角的 5×5 地图。</pre><button class="copy">复制练习</button></details>
+<details id="hw-p-009"><summary>星港航线 · 走进死角怎么办</summary><pre>在路径游戏中增加撤回一步和重新出发。每步结束只检查路径末端的四个邻居；如果还有空港但没有合法下一步，提示撤回而非直接判负。最后一个港口同时满足无路可走和覆盖全部时，应该优先显示胜利。</pre><button class="copy">复制练习</button></details></section>
+<section><h2>接着探索</h2><div class="related-games"><a href="./hw-lights.html">潮汐灯阵 →</a><a href="./hw-pairs.html">深海拾忆 →</a></div></section>
+<footer><a href="../#prompts">Prompt 库</a> · <a href="../CREDITS.txt">数据来源与许可</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>

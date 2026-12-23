@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>潮汐灯阵 · 幻湾 Arcade</title><meta name="description" content="点亮码头的最后一盏灯。每次点击都会翻转十字范围的灯，试着用更少的步数点亮整片海湾。"><link rel="canonical" href="https://tjhhhhhwwh.github.io/ai-games/games/hw-lights.html">
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="../game.css?v=6">
+<script defer src="../play.js?v=6"></script></head>
+<body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../#originals">← 返回原创专区</a></div></header>
+<main class="station"><section class="sheet local">
+<div class="intro-game"><div class="meta">幻湾原创 · 站内可玩</div><h1>潮汐灯阵</h1><p>点一盏灯，它和上下左右的灯都会切换亮暗。让所有灯同时亮起。</p>
+<div id="level" aria-label="选择关卡"></div><div class="game-line"><span id="score"></span><span id="best"></span></div><p id="message" role="status"></p>
+<div class="game-actions"><button id="reset-game">重新开始</button><button id="undo">撤回</button><button id="hint">提示</button><button id="advance" class="primary" hidden>下一关</button></div>
+</div><div id="board" data-engine="lights" role="group" aria-label="潮汐灯阵游戏区"></div></section>
+<div class="credit">幻湾 Arcade · 2026-12-23 收录 · 解谜 / 逻辑 / 休闲 <a class="" href="https://github.com/tjhhhhhwwh/ai-games/blob/main/play.js" target="_blank" rel="noopener noreferrer">查看代码 ↗</a></div>
+<section><h2>配套创作练习 <small>3</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-p-001"><summary>潮汐灯阵 · 让灯光联动</summary><pre>用 HTML 按钮搭一个 3×3 的码头灯阵，状态存成布尔数组。点击一格时翻转自己与正交邻居，先判断行列边界，再转回一维下标。用星形与空心圈区分明暗。验收：点左上角只改变三格；连续点两次，灯阵应完全复原。</pre><button class="copy">复制练习</button></details>
+<details id="hw-p-002"><summary>潮汐灯阵 · 如何保证有解</summary><pre>为刚才的灯阵增加三档难度。不要直接随机决定每盏灯的状态，而从全亮开始，随机选若干不同位置执行合法翻转并保存这组位置。若碰巧全亮则重新生成。验证：按相反顺序重放记录，三种尺寸都要回到全亮。</pre><button class="copy">复制练习</button></details>
+<details id="hw-p-003"><summary>潮汐灯阵 · 提示而不剧透</summary><pre>给灯阵增加提示按钮：从出题时的翻转集合出发，玩家每按一格就切换这格在集合中的存在状态。只高亮集合里的一格，不自动点击，也不要宣称这是最短路径。检查重开后提示、步数和撤销记录全部复位。</pre><button class="copy">复制练习</button></details></section>
+<section><h2>接着探索</h2><div class="related-games"><a href="./hw-pairs.html">深海拾忆 →</a><a href="./hw-trail.html">星港航线 →</a></div></section>
+<footer><a href="../#prompts">Prompt 库</a> · <a href="../CREDITS.txt">数据来源与许可</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>

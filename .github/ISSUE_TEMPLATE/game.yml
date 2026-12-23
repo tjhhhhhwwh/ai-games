@@ -1,0 +1,39 @@
+name: 推荐 AI 游戏
+description: 推荐自己或其他创作者的公开作品，审核后收录。
+title: "[投稿] "
+body:
+  - type: markdown
+    attributes:
+      value: 内容将公开。请勿填写私人联系方式、密钥或上传未经许可的文件。
+  - type: input
+    id: game
+    attributes:
+      label: 游戏名称
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: 公开署名
+    validations:
+      required: true
+  - type: input
+    id: entry
+    attributes:
+      label: 作品入口
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: AI 创作说明或作者原帖链接
+    validations:
+      required: true
+  - type: textarea
+    id: play
+    attributes:
+      label: 玩法与体验条件
+      description: 请说明 AI 用于哪些环节、可用设备、是否需要登录、下载或付费。
+    validations:
+      required: true

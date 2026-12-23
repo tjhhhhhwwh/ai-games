@@ -1,0 +1,17 @@
+{
+  "featured": [
+    ["c1-002", "valley", "看一座山谷小镇慢慢长大"],
+    ["c3-018", "express", "在霓虹都市里自由驰骋"],
+    ["c1-007", "vespers", "探入月光下的哥特教堂"],
+    ["c1-003", "ink", "飞越十公里水墨山河"],
+    ["c6-003", "rally", "在糖果赛道上练习漂移"],
+    ["c2-001", "abyss", "驾驶小潜艇探索外星海底"]
+  ],
+  "leads": ["hw-lights", "hw-pairs", "hw-trail", "ext-shanhai", "ext-yarn", "ext-zenith", "ext-longwind", "ext-kitchen", "c1-003", "c2-003", "c6-003", "c1-009", "c1-004", "c3-006", "c1-002", "c3-018", "c1-007", "c1-011", "c1-006", "c2-001", "c4-004"],
+  "topics": [
+    {"id":"indie","title":"独立新作","games":["ext-shanhai","ext-yarn","ext-zenith","ext-longwind","ext-kitchen"]},
+    {"id":"mist","title":"山水漫游","games":["c1-003","c2-003","c11-005","c11-007","c19-015","c1-005"]},
+    {"id":"drift","title":"霓虹公路","games":["c3-018","c4-010","c6-003","c3-006","c2-002"]},
+    {"id":"orbit","title":"深空与海底","games":["c2-001","c4-004","c4-018","c13-012","c20-017"]}
+  ]
+}

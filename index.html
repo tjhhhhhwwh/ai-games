@@ -11,13 +11,13 @@
     <title>幻湾 Arcade · AI 游戏厅</title>
     <link rel="icon" href="./mark.svg" />
     <link rel="preload" as="image" href="./art/harbor.png" />
-    <link rel="stylesheet" href="./style.css?v=5" />
+    <link rel="stylesheet" href="./style.css?v=6" />
     <link rel="preload" as="image" href="./art/ink.png" fetchpriority="low" />
     <link rel="preload" as="image" href="./art/rally.png" fetchpriority="low" />
     <link rel="preload" as="image" href="./art/abyss.png" fetchpriority="low" />
-    <script defer src="./catalog.js?v=5"></script>
-    <script defer src="./scenery.js?v=5"></script>
-    <script defer src="./app.js?v=5"></script>
+    <script defer src="./catalog.js?v=6-3294777b6a0a"></script>
+    <script defer src="./scenery.js?v=6"></script>
+    <script defer src="./app.js?v=6"></script>
   </head>
   <body>
     <header>
@@ -25,20 +25,14 @@
         <a class="brand" href="#games"><img src="./mark.svg" alt="" />幻湾<span>Arcade</span></a>
         <nav aria-label="主导航">
           <a href="#games" data-tab="games"><i data-icon="pad"></i>游戏大厅</a>
+          <a href="#originals" data-tab="originals"><i data-icon="spark"></i>幻湾原创</a>
           <a href="#prompts" data-tab="prompts"><i data-icon="code"></i>Prompt 库</a>
           <a href="#favorites" data-tab="favorites"
             ><i data-icon="heart"></i>我的收藏<span id="saved"></span
           ></a>
         </nav>
         <div class="tools">
-          <a
-            class="repo"
-            href="https://github.com/tjhhhhhwwh/ai-games"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="GitHub 项目"
-            ><i data-icon="github"></i>GitHub</a
-          >
+          <a class="submit-link" href="./submit.html"><span>＋</span> 投稿</a>
           <button class="primary" id="random"><i data-icon="shuffle"></i>随机开一局</button>
         </div>
       </div>
@@ -100,6 +94,7 @@
             </button>
           </div>
         </div>
+        <nav id="topics" aria-label="游戏专题"></nav>
         <div id="chips"></div>
         <div id="genres"></div>
         <div id="filters" hidden>
@@ -122,9 +117,9 @@
     </main>
     <footer class="wrap">
       <div>
-        <b>幻湾 Arcade</b> · 非官方社区索引<span
-          >数据快照 2026.12.22 · 外部作品可能需要登录、下载或桌面设备。</span
-        >
+        <b>幻湾 Arcade</b> ·
+        <a href="https://github.com/tjhhhhhwwh/ai-games" target="_blank" rel="noopener noreferrer">GitHub ↗</a
+        ><span>外部索引基于 2026.12.22 快照 · 外部作品可能需要登录、下载或桌面设备。</span>
       </div>
       <div>
         <a href="./CREDITS.txt" target="_blank" rel="noopener noreferrer">数据来源与许可</a>
@@ -141,6 +136,6 @@
       <div id="detail"></div>
     </dialog>
     <div role="status" id="toast" hidden></div>
-    <noscript>请开启 JavaScript 查看游戏目录。</noscript>
+    <noscript>开启 JavaScript 搜索全部游戏，或查看 <a href="./games/hw-lights.html">潮汐灯阵</a>。</noscript>
   </body>
 </html>

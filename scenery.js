@@ -26,8 +26,8 @@ function poster(game, curated) {
     [/泳池|游泳馆/, 'pool'],
     [/滑雪|雪山|滑板滑雪/, 'snow'],
     [/狼|小狗|柴犬/, 'wolf'],
-    [/水墨|山水|国风|古风|修仙|寺庙|江湖|山河/, 'ink'],
-    [/糖果|甜点|冰淇淋/, 'candy'],
+    [/武侠|水墨|山水|国风|古风|修仙|寺庙|江湖|山河/, 'ink'],
+    [/食谱|糖果|甜点|冰淇淋/, 'candy'],
     [/村庄|小镇|小城|建造|农场|花园|田园|种田|森林|木屋/, 'valley'],
     [/大教堂|哥特|古堡|地牢|城堡|魂系|骑士|魔法/, 'abbey'],
     [/赛车|保时捷|跑车|竞速|汽车|驾驶|公路|漂移|越野/, 'race'],
@@ -77,6 +77,87 @@ function poster(game, curated) {
     return artCache.get(game.id);
   }
   const x0 = 85 + r(20);
+  if (game.engine) {
+    const lights = game.engine === 'lights',
+      pairs = game.engine === 'pairs';
+    grad(
+      0,
+      90,
+      ...(lights
+        ? ['#1c2449', '#af5478', '#ff996b']
+        : pairs
+          ? ['#35c6da', '#194986', '#101e47']
+          : ['#251547', '#474e9d', '#ff92ad']),
+    );
+    for (let i = 0; i < 130; i++) fill(r(160), r(90), 1, 1, '#d7f7ffab');
+    if (lights) {
+      dot(121, 34, 14, '#ffdfad');
+      ridge(53, 10, '#632c54');
+      ridge(58, 7, '#322145');
+      grad(60, 30, '#954374', '#281d48');
+      for (let i = 0; i < 100; i++) fill(r(160), 60 + r(30), 1 + r(11), 1, '#ffc77d78');
+      for (let x = 0; x < 3; x++)
+        for (let y = 0; y < 3; y++) {
+          const u = 59 + x * 21,
+            v = 20 + y * 20,
+            on = x === 1 || y === 1;
+          if (on) dot(u + 8, v + 8, 13, '#ffb23633');
+          fill(u, v, 17, 18, '#351e42');
+          fill(u + 1, v + 1, 15, 14, on ? '#ffc061' : '#49335f');
+          if (on) {
+            dot(u + 8, v + 7, 3, '#fff8bb');
+            fill(u + 8, v + 2, 1, 11, 'white');
+            fill(u + 3, v + 7, 11, 1, 'white');
+          }
+        }
+    } else if (pairs) {
+      for (let x = 0; x < 160; x += 12) {
+        for (let y = 0; y < 67; y++) fill(x - y * 0.43, y, 4, 1, '#dfffff18');
+      }
+      ridge(82, 12, '#0b1c3b');
+      for (let j = 0; j < 3; j++) {
+        const x = 29 + j * 36,
+          y = j === 1 ? 16 : 26;
+        fill(x, y + 3, 30, 41, '#09223f');
+        fill(x, y, 30, 40, '#bcf6ff');
+        fill(x + 2, y + 2, 26, 36, j === 1 ? '#286599' : '#24b6b6');
+        if (j === 1) {
+          for (let i = 0; i < 24; i += 4)
+            for (let k = 0; k < 34; k += 4) fill(x + 4 + i, y + 4 + k, 2, 2, '#4baad6');
+        } else {
+          dot(x + 15, y + 19, 8, '#fff3b5');
+          dot(x + 18, y + 16, 7, '#24b6b6');
+        }
+      }
+    } else {
+      dot(126, 31, 13, '#ffcca1');
+      dot(129, 28, 12, '#705690');
+      ridge(73, 13, '#282850');
+      ridge(84, 11, '#141936');
+      let x = 31,
+        y = 56;
+      for (const [u, v] of [
+        [31, 56],
+        [52, 56],
+        [52, 26],
+        [84, 26],
+        [84, 60],
+        [109, 60],
+        [109, 43],
+      ]) {
+        fill(Math.min(x, u), Math.min(y, v), Math.abs(u - x) + 2, Math.abs(v - y) + 2, '#8afaf4');
+        x = u;
+        y = v;
+        dot(x, y, 8, '#93ffff33');
+        dot(x, y, 4, '#70ffdf');
+        dot(x, y, 2, '#f9ffff');
+      }
+      fill(108, 34, 3, 19, '#fff4ad');
+      fill(100, 42, 19, 3, '#fff4ad');
+    }
+    artCache.set(game.id, c.toDataURL());
+    return artCache.get(game.id);
+  }
   if (scene === 'pool') {
     // Late sun through the tall windows of an indoor pool.
     grad(0, 55, '#44334d', '#fd9864', '#ffe9ac');

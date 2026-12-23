@@ -1,23 +1,46 @@
-# 幻湾 Arcade · AI 游戏厅
+# 幻湾 Arcade
 
-[进入游戏大厅](https://tjhhhhhwwh.github.io/ai-games/) · [Prompt 库](https://tjhhhhhwwh.github.io/ai-games/#prompts) · [我的收藏](https://tjhhhhhwwh.github.io/ai-games/#favorites)
+[游戏目录](https://tjhhhhhwwh.github.io/ai-games/#catalog) · [站内原创](https://tjhhhhhwwh.github.io/ai-games/#originals) · [独立新作](https://tjhhhhhwwh.github.io/ai-games/#indie) · [创作练习](https://tjhhhhhwwh.github.io/ai-games/#prompts) · [投稿](https://tjhhhhhwwh.github.io/ai-games/submit.html)
 
-独立的蓝灰色静态网站，包含像素夜港插画、可滑动的编辑精选、网格与列表视图、游戏和提示词索引、组合筛选、收藏与随机推荐。点击「探索游戏」或通过 [游戏目录](https://tjhhhhhwwh.github.io/ai-games/#catalog) 直达目录。在筛选面板勾选「有关联 Prompt」，即可从游戏卡片进入相关练习。按 `/` 聚焦搜索，`Esc` 关闭详情。收藏仅保存在当前浏览器；随机推荐先展示作品详情，不会自动启动第三方游戏或下载。
+静态站，内容与代码分开维护。手机、电脑都可直接玩本站游戏。外部入口包括游戏、演示、工具和下载等，不代表都能立即试玩。按 `/` 搜索，`Esc` 关闭详情。收藏与最佳成绩仅保存在浏览器中，不使用外部统计服务。旧收藏继续使用 `blue-isle:stars` 和原条目 ID。
 
-## 本地运行与发布
+## 数据归属和编辑
 
-在项目目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 `http://127.0.0.1:8000/`。无需安装项目依赖。GitHub Pages 发布源为 `main` 分支根目录，推送后由 GitHub 自动重新部署。
+- `data/games.json`：作品主表。`c` 编号来自 2026-12-22 快照，`hw-` 为站内原创，`ext-` 为独立采编。保留必要的[来源与许可说明](./CREDITS.txt)。外部项目均保留自己的权利。封面是本地原创主题插画，不是游戏截图。
+- `data/prompts.json`：独立编写的练习，`gameId` 可选，指向作品稳定 ID，不再依赖网址相等。`url` 指参考来源或本站作品页。模型及作者信息来自公开参考项目，不是对练习效果的承诺。
+- `data/editions.json`：`featured` 是精选海报、`leads` 是推荐顺序、`topics` 是专题。最新收录取最近 24 项。已收录条目改网址时请保留 ID；不要重复使用已删除的 ID。暂时打不开请标记复核，不要凭一次响应删除。
+- `catalog.js`、`games/*.html`、`sitemap.xml` 和首页目录脚本的缓存版本均由 `tools/build.mjs` 生成，**不要手改生成物**。目录及练习正文、封面、游戏均不依赖远端 API。`games/` 专供生成页面，不放其他文件。
 
-- `index.html`、`style.css`、`app.js`：页面、样式和交互。
-- `art/`、`scenery.js`、`mark.svg`：原创像素夜港、精选海报、程序化卡面和标识。
-- `catalog.js`：2026-12-22 的索引快照，405 个条目、21 个合集、207 个公开主题及对应的幻湾练习。条目也包括场景、工具、源码、下载等；同一作品可对应多条独立练习。访问状态不是实时可用性保证。
+## 手动采编流程
 
-## 数据维护
+在仓库根目录运行，使用 Node.js 22+ 标准库，不用安装 npm 依赖。仅采集需要已登录的 GitHub CLI。输出放在仓库之外，避免未经审核的稿件被 Pages 发布。下列两个操作都是按需执行，不定时运行，不会改动线上内容。
 
-游戏索引和提示词练习全部随站点发布。没有同步脚本、第三方 CDN、远程图片、在线字体或运行时 API。用户主动点击外链时才访问外部网站。收藏继续沿用原存储键及条目 ID。旧收藏里的提示词现在打开同主题练习，可通过「参考来源」找回原帖。
+```sh
+node tools/discover.mjs > ../candidates.json
+node tools/check-links.mjs > ../links.json
+```
 
-编辑 `catalog.js` 时，每行一条记录。新增条目使用稳定、唯一的 `id`，不要重用删除项的编号。游戏使用 `collection`、`tags`、`status`、`note`，练习使用 `topic`（参考主题）、`title`（本站练习标题）、`text`（本站撰写的正文）、`language`、`kind` 和 `game_url`。`author` 与 `model` 为参考信息，`url` 为作品入口或原帖。更新后同步修改 `index.html` 中对应文件的版本号。
+1. 候选来自 GitHub 公开仓库搜索和本仓库最近 100 个打开的 Issue 中带 `[投稿]` 的表单；归一化入口及出处去重，不自动打开投稿网址。搜索标签不是 AI 参与证明。检查作者身份、项目说明、AI 使用依据、同作异名和设备限制。不要执行未知下载。
+2. 外链工具依赖 `curl`，只对已发布且在工具允许列表中的普通 HTTPS 页面做限速 HEAD，不跟随跳转，排除带查询参数、下载和未审核地址。拒绝、跳转、超时或 404 都需人工复核。已知整个平台拒绝 HEAD 时不做重复请求。检查结果仅是编辑报告，不覆盖收录状态。
+3. 选中候选后**另建** `../reviewed.json`。参考下方结构，替换为真实资料，自写介绍。仅记录可公开内容。`added` 是收录日，`collection` 从 23 开始。可选状态：`入口待复核`、`页面可访问（未实际试玩）`、`已实测可玩`（另附 `playtest` 日期/设备/操作结果）、`相关工具/演示页可访问（非完整游戏）`。投稿不等于授权转载。
 
-目录封面由 `scenery.js` 在浏览器内生成，不是第三方截图。模型与来源是原项目的索引信息，不代表本站练习出自这些作者或经对应模型实测。详见 [数据来源与许可](./CREDITS.txt)。
+```json
+[{
+  "decision": "通过", "id": "ext-example", "collection": 23, "added": "2026-12-23",
+  "title": "作品名称", "author": "作者公开署名", "model": "未披露",
+  "source": "https://example.org/devlog", "url": "https://example.org/game",
+  "note": "自己编写的玩法摘要", "tags": ["探索", "休闲"],
+  "evidence": "作者在开发日志描述的 AI 参与环节", "status": "入口待复核"
+}]
+```
 
-[提交作品、更正或移除请求](https://github.com/tjhhhhhwwh/ai-games/issues/new)
+```sh
+node tools/review.mjs ../reviewed.json          # 校验，不写入
+node tools/review.mjs ../reviewed.json --apply  # 整批校验后入库，不发布
+node tools/build.mjs                           # 重新生成全部页面
+node tools/build.mjs --check                   # 验证产物与数据一致
+node --test tools/test.mjs                     # 运行数据回归测试
+python3 -m http.server 8000 --bind 127.0.0.1   # 访问 http://127.0.0.1:8000/
+```
+
+4. 复核变更与预览，按需把新 ID 加入专题。提交数据与生成物，推送到 `main` 后由 GitHub Pages 从仓库根目录发布。不要提交未审核候选或个人联系方式。
