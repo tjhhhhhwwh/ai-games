@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101823" />
+    <meta
+      name="description"
+      content="在蓝屿游戏厅发现 AI 创作的游戏、场景和工具，查看公开提示词，收藏喜欢的作品。"
+    />
+    <title>蓝屿 Arcade · AI 游戏厅</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./catalog.js"></script>
+    <script defer src="./scenery.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#games"><img src="./mark.svg" alt="" />蓝屿<span>Arcade</span></a>
+        <nav aria-label="主导航">
+          <a href="#games" data-tab="games"><i data-icon="pad"></i>游戏大厅</a>
+          <a href="#prompts" data-tab="prompts"><i data-icon="code"></i>Prompt 库</a>
+          <a href="#favorites" data-tab="favorites"
+            ><i data-icon="heart"></i>我的收藏<span id="saved"></span
+          ></a>
+        </nav>
+        <div class="tools">
+          <a
+            class="repo"
+            href="https://github.com/tjhhhhhwwh/ai-games"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub 项目"
+            ><i data-icon="github"></i>GitHub</a
+          >
+          <button class="primary" id="random"><i data-icon="shuffle"></i>随机开一局</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="hero" aria-label="蓝屿精选轮播">
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <div id="art"></div>
+        <div class="shade"></div>
+        <div id="feature"></div>
+        <div class="controls">
+          <button id="pause" aria-label="暂停轮播"></button>
+          <div id="dots"></div>
+          <button id="prev" aria-label="上一张"><i data-icon="left"></i></button
+          ><button id="next" aria-label="下一张"><i data-icon="right"></i></button>
+        </div>
+      </section>
+      <section id="library" aria-labelledby="section-name">
+        <div class="heading">
+          <h2>
+            <span id="section-icon"></span><span id="section-name">游戏大厅</span><span id="count"></span>
+          </h2>
+          <div class="actions">
+            <label class="query"
+              ><i data-icon="search"></i
+              ><input aria-label="搜索" type="search" id="search" autocomplete="off" /><kbd>/</kbd></label
+            >
+            <label class="order"
+              ><i data-icon="order"></i
+              ><select id="order" aria-label="排序">
+                <option value="default">推荐排序</option>
+                <option value="new">最近收录</option>
+                <option value="az">名称 A–Z</option>
+              </select></label
+            >
+            <button id="filter" aria-controls="filters" aria-expanded="false">
+              <i data-icon="filter"></i>筛选
+            </button>
+          </div>
+        </div>
+        <div id="chips"></div>
+        <div id="filters" hidden>
+          <label>合集<select id="collection" aria-label="合集"></select></label>
+          <label id="access"><input type="checkbox" id="available" />仅显示快照可访问的入口</label>
+          <label id="source-box">来源<select id="source" aria-label="提示词来源"></select></label>
+          <label id="kind-box">类型<select id="kind" aria-label="指令类型"></select></label>
+          <button id="reset">重置筛选</button>
+        </div>
+        <div id="note" hidden></div>
+        <div id="grid"></div>
+        <div id="empty" hidden>
+          <i data-icon="search"></i>
+          <h3></h3>
+          <button class="primary">重置筛选</button>
+        </div>
+        <div id="pager"><button id="more">加载更多</button><span id="progress"></span></div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <div>
+        <b>蓝屿 Arcade</b> · 非官方社区索引<span
+          >数据快照 2026.12.22 · 外部作品可能需要登录、下载或桌面设备。</span
+        >
+      </div>
+      <div>
+        索引与简介改编自
+        <a
+          href="https://github.com/momozi1996/awesome-gpt-6.3-astra-games"
+          target="_blank"
+          rel="noopener noreferrer"
+          >MOMOZI</a
+        >
+        ·
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"
+          >CC BY 4.0</a
+        >
+        · 截图与指令归原作者所有。<a
+          href="https://github.com/tjhhhhhwwh/ai-games/issues/new"
+          target="_blank"
+          rel="noopener noreferrer"
+          >推荐游戏 / 反馈 ↗</a
+        >
+      </div>
+    </footer>
+    <dialog aria-labelledby="detail-title">
+      <button id="close" aria-label="关闭"><i data-icon="close"></i></button>
+      <div id="detail"></div>
+    </dialog>
+    <div role="status" id="toast" hidden></div>
+    <noscript>请开启 JavaScript 查看游戏目录。</noscript>
+  </body>
+</html>
