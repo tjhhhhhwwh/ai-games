@@ -11,9 +11,18 @@
 - `data/editions.json`：`featured` 是精选海报、`leads` 是推荐顺序、`topics` 是专题。最新收录取最近 24 项。已收录条目改网址时请保留 ID；不要重复使用已删除的 ID。暂时打不开请标记复核，不要凭一次响应删除。
 - `catalog.js`、`games/*.html`、`sitemap.xml` 和首页目录脚本的缓存版本均由 `tools/build.mjs` 生成，**不要手改生成物**。目录及练习正文、封面、游戏均不依赖远端 API。`games/` 专供生成页面，不放其他文件。
 
-## 手动采编流程
+## 云端采编与发布
 
-在仓库根目录运行，使用 Node.js 22+ 标准库，不用安装 npm 依赖。仅采集需要已登录的 GitHub CLI。输出放在仓库之外，避免未经审核的稿件被 Pages 发布。下列两个操作都是按需执行，不定时运行，不会改动线上内容。
+`.github/workflows/arcade.yml` 用北京时间每日 00:17、08:17、16:17 搜索 GitHub（每组最近更新 30 项），每小时第 17 分钟检查投稿（最近 100 个开放 Issue，每轮最多查询 30 个投稿仓库），每日 03:37 另作存量巡检。定时运行可能排队。巡检只探测允许列表内适合 HEAD 的页面，其他标记为未检查；异常及跳转列在该次 Actions 摘要，不因单次失败下架。
+
+- `tools/run.mjs` 默认预演，工作流使用 `--apply`。只采纳公开、非派生、未归档仓库声明的同名 HTTPS GitHub Pages 项目页，不直接信任投稿正文、外部下载、重定向或脚本。需可读 README、游戏特征、明确的 AI 参与说明和可访问 HTML。未达标跳过，读取失败可在后续采集重试。收录只代表规则通过，未试玩或担保外站内容。
+- `tools/policy.mjs` 通过仓库 ID、来源和规范化入口去重。规则检查作者、名称、标签、描述、README 和入口 HTML 的文字；不运行游戏或识别图片、远程脚本、后续外站变化，可能误报、漏报。敏感候选只记录仓库编号、版本摘要及类别；不是私密数据库。已进待审的项目不会因下次规则未命中而自行发布。
+- 站长在 GitHub Actions 的「幻湾 · 采编与管理」选择 main 手动运行：`off 编号` 下线、`on 编号` 恢复、`approve 编号 版本摘要` 重新检测并通过、`reject 编号 版本摘要` 拒绝。内容变化须重新采集复核。`scan` 检索、`issues` 检查投稿、`audit` 巡检、`deploy` 重试发布。逐条执行，等待成功再操作。仅允许站长账号手动执行；不可在网页填入令牌。公共仓库源数据、历史及运行记录仍然公开，下线不是从历史中抹除。
+- `data/moderation.json` 记录下线、待审和拒绝。发布前过滤下线作品与关联练习，并重建推荐、详情及站点地图。工作流提交变更并直接部署站点产物，排除原始数据、工具和配置。直接推送 main 也会构建并发布。若要关闭定时采集但保留部署，请移除 schedule，勿禁用整个发布工作流。
+
+## 手动补充采编流程
+
+在仓库根目录运行，使用 Node.js 22+ 标准库，不用安装 npm 依赖。仅采集需要已登录的 GitHub CLI。输出放在仓库之外，避免未经审核的稿件被 Pages 发布。以下命令仅输出本地报告，不会改动线上内容。
 
 ```sh
 node tools/discover.mjs > ../candidates.json
@@ -39,8 +48,8 @@ node tools/review.mjs ../reviewed.json          # 校验，不写入
 node tools/review.mjs ../reviewed.json --apply  # 整批校验后入库，不发布
 node tools/build.mjs                           # 重新生成全部页面
 node tools/build.mjs --check                   # 验证产物与数据一致
-node --test tools/test.mjs                     # 运行数据回归测试
+node --test tools/test.mjs tools/automation.test.mjs # 运行数据回归测试
 python3 -m http.server 8000 --bind 127.0.0.1   # 访问 http://127.0.0.1:8000/
 ```
 
-4. 复核变更与预览，按需把新 ID 加入专题。提交数据与生成物，推送到 `main` 后由 GitHub Pages 从仓库根目录发布。不要提交未审核候选或个人联系方式。
+4. 复核变更与预览，按需把新 ID 加入专题。提交数据与生成物，推送到 `main` 后由工作流构建并部署到 GitHub Pages。不要提交未审核候选或个人联系方式。

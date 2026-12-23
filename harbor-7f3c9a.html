@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src https://api.github.com; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>幻湾 · 内容管理</title>
+    <link rel="icon" href="./mark.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0c1523;
+        color: #e7effa;
+        font:
+          15px/1.65 system-ui,
+          sans-serif;
+        color-scheme: dark;
+      }
+      main {
+        width: min(940px, 92%);
+        margin: 36px auto;
+      }
+      header,
+      nav,
+      article,
+      .actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      header,
+      article {
+        justify-content: space-between;
+      }
+      header strong {
+        letter-spacing: 0.12em;
+        font-size: 14px;
+      }
+      a {
+        color: #98cdfd;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      h1 {
+        font-size: 30px;
+        margin: 30px 0 2px;
+      }
+      p,
+      small {
+        color: #9db2cd;
+        margin: 4px 0 14px;
+      }
+      button,
+      input,
+      .primary {
+        font: inherit;
+        border: 1px solid #344965;
+        background: #16253a;
+        color: inherit;
+        border-radius: 10px;
+        padding: 8px 14px;
+      }
+      button,
+      .primary {
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #8dc4ff;
+      }
+      button[aria-pressed='true'],
+      .primary {
+        background: #a1d4ff;
+        color: #0a233b;
+        border-color: transparent;
+        font-weight: 650;
+      }
+      button[data-action='off'],
+      button[data-action='reject'] {
+        color: #ffc2b5;
+      }
+      nav {
+        margin: 26px 0 16px;
+      }
+      input {
+        width: 100%;
+        padding: 12px 16px;
+      }
+      #info {
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      article {
+        padding: 16px 4px;
+        border-bottom: 1px solid #27384e;
+      }
+      article > div:first-child {
+        flex: 1 1 240px;
+        overflow-wrap: anywhere;
+      }
+      article b,
+      small {
+        display: block;
+      }
+      article b {
+        font-size: 17px;
+      }
+      small {
+        margin: 4px 0 0;
+      }
+      dialog {
+        background: #122237;
+        color: inherit;
+        border: 1px solid #465c78;
+        border-radius: 20px;
+        padding: 24px;
+        width: min(92%, 470px);
+      }
+      dialog::backdrop {
+        background: #030c19bb;
+      }
+      dialog h2 {
+        margin-top: 0;
+      }
+      dialog .actions {
+        margin: 16px 0;
+      }
+      #command {
+        font: 14px monospace;
+      }
+      #more {
+        margin: 22px auto;
+      }
+      button[hidden] {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        main {
+          margin-top: 20px;
+        }
+        nav {
+          gap: 6px;
+        }
+        button {
+          padding: 8px 10px;
+        }
+        nav button {
+          font-size: 14px;
+        }
+        article {
+          gap: 8px;
+        }
+        article > div:first-child {
+          flex-basis: 100%;
+        }
+      }
+    </style>
+    <script defer src="./harbor.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>幻湾 / ARCADE</strong
+        ><a
+          href="https://github.com/tjhhhhhwwh/ai-games/actions/workflows/arcade.yml"
+          target="_blank"
+          rel="noopener"
+          >运行记录 ↗</a
+        >
+      </header>
+      <h1>内容管理</h1>
+      <p>这里只生成操作指令。登录站长 GitHub 账号，在工作流中确认后才会生效。</p>
+      <nav aria-label="收录状态">
+        <button data-view="online" aria-pressed="true">已上架</button
+        ><button data-view="pending">待审核</button><button data-view="offline">已下线</button
+        ><button id="refresh">刷新</button>
+      </nav>
+      <input type="search" id="search" placeholder="搜索名称、作者、作品编号或网址" aria-label="搜索作品" />
+      <p id="info" role="status">正在读取最新目录…</p>
+      <section id="rows"></section>
+      <button id="more" hidden>显示更多</button>
+      <dialog>
+        <h2 id="title"></h2>
+        <p id="hint"></p>
+        <input id="command" readonly aria-label="管理指令" />
+        <div class="actions">
+          <button id="copy">复制指令</button
+          ><a
+            class="primary"
+            target="_blank"
+            rel="noopener"
+            href="https://github.com/tjhhhhhwwh/ai-games/actions/workflows/arcade.yml"
+            >前往 GitHub 确认 ↗</a
+          >
+        </div>
+        <p>
+          点击 Run workflow，选择 main，替换默认的
+          scan，粘贴上面的指令再运行。等待成功后返回刷新。一次只提交一条。
+        </p>
+        <button id="close">关闭</button>
+      </dialog>
+    </main>
+  </body>
+</html>

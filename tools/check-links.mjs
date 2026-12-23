@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { load, root } from './catalog.mjs';
+import { load, published, root } from './catalog.mjs';
 const curl = promisify(execFile);
 const allowed = [
   'github.io',
@@ -17,7 +17,7 @@ const allowed = [
   'astrocade.com',
   'github.com',
 ];
-const games = load().games;
+const games = published(load()).games;
 const checked = new Map();
 const hosts = new Map();
 for (const g of games) {
@@ -86,3 +86,15 @@ async function worker() {
 await Promise.all(Array.from({ length: 4 }, worker));
 const rows = games.map((g) => ({ id: g.id, url: g.url, ...(checked.get(g.id) || { result: '未检查' }) }));
 console.log(JSON.stringify({ at: new Date().toISOString(), rows }, null, 2));
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const { appendFileSync } = await import('node:fs');
+  const counts = new Map();
+  for (const r of rows) counts.set(r.result, (counts.get(r.result) || 0) + 1);
+  const details = rows
+    .filter((r) => /复核|缺失|跳转/.test(r.result))
+    .map((r) => `- ${r.id} · ${r.code || '—'} · ${r.result}`);
+  appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    `### 链接巡检 · ${rows.length} 项\n\n${[...counts].map(([k, v]) => `${k} ${v}`).join(' · ')}\n\n${details.join('\n')}\n`,
+  );
+}

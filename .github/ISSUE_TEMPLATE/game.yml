@@ -28,6 +28,7 @@ body:
     id: evidence
     attributes:
       label: AI 创作说明或作者原帖链接
+      description: 自动审核请填写 GitHub 仓库首页，仓库需标注 AI 创作说明和同名 GitHub Pages 作品入口。
     validations:
       required: true
   - type: textarea

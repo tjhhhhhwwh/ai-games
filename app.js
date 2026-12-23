@@ -238,7 +238,7 @@ function route() {
     else a.removeAttribute('aria-current');
   });
 
-  $('#spotlight').hidden = !home;
+  $('#spotlight').hidden = !home || !features.length;
   document.body.classList.toggle('own', originals);
   $('.view').hidden = !game;
   $('#grid').classList.toggle(
@@ -394,9 +394,10 @@ function schedule() {
     timer = setTimeout(() => slide(current + 1), 10000);
 }
 function slide(index) {
+  if (!features.length) return;
   current = (index + features.length) % features.length;
   $('#spot').scrollLeft = 0;
-  $('#spot').innerHTML = [0, 1, 2]
+  $('#spot').innerHTML = [0, 1, 2].slice(0, features.length)
     .map((offset) => {
       const pos = (current + offset) % features.length;
       const { game: g, art, caption } = features[pos];

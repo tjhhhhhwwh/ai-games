@@ -107,3 +107,24 @@ export function validate(games, prompts, editions) {
   };
 }
 export const load = () => validate(read('games'), read('prompts'), read('editions'));
+
+// Keep the full source of truth for restores and deduplication; publish only visible records.
+export function published(all, offline = read('moderation').offline) {
+  const blocked = new Set(offline);
+  assert(
+    offline.every((id) => all.games.some((g) => g.id === id)),
+    '下线名单包含未知作品',
+  );
+  const visible = (id) => !blocked.has(id);
+  const hiddenLinks = new Set(all.games.filter((g) => blocked.has(g.id)).map((g) => key(g.url)));
+  const { featured, leads, topics } = all.editions;
+  return {
+    games: all.games.filter((g) => visible(g.id)),
+    prompts: all.prompts.filter((p) => visible(p.gameId) && !hiddenLinks.has(key(p.url))),
+    editions: {
+      featured: featured.filter(([id]) => visible(id)),
+      leads: leads.filter(visible),
+      topics: topics.map((t) => ({ ...t, games: t.games.filter(visible) })).filter((t) => t.games.length),
+    },
+  };
+}

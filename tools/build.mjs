@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, readdirSync, mkdirSync, unlinkSync } from 'node:fs';
-import { load, root } from './catalog.mjs';
+import { load, published, root } from './catalog.mjs';
 process.chdir(root);
-const catalog = load();
+const catalog = published(load());
 const { games, prompts, editions } = catalog;
 const base = 'https://tjhhhhhwwh.github.io/ai-games/';
 const escape = (x) =>
