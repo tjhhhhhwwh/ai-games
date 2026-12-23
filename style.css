@@ -236,7 +236,7 @@ nav a[aria-current]:after {
   width: 100%;
   aspect-ratio: auto;
 }
-#art .shot {
+#art .poster {
   object-position: 50% 48%;
 }
 #feature {
@@ -595,20 +595,11 @@ option {
   inset: 0;
   object-fit: cover;
 }
-.fallback {
+.poster {
   image-rendering: pixelated;
-  filter: saturate(0.85);
+  transition: transform 0.42s;
 }
-.shot {
-  opacity: 0;
-  transition:
-    opacity 0.28s,
-    transform 0.42s;
-}
-.shot.ready {
-  opacity: 1;
-}
-.card:hover .shot {
+.card:hover .poster {
   transform: scale(1.045);
 }
 .card .heart {

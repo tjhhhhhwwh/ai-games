@@ -35,17 +35,11 @@ const external = (url, label, cls = '') =>
   /^https?:\/\//.test(url)
     ? `<a href="${esc(url)}" class="${cls}" rel="noopener noreferrer" target="_blank">${label} ${icon('arrow')}</a>`
     : '';
-const { games, prompts, version } = catalog;
+const { games, prompts } = catalog;
 const entries = new Map([...games, ...prompts].map((g) => [g.id, g]));
-const repository = 'momozi1996/awesome-gpt-6.3-astra-games';
-const hosts = [
-  `https://raw.githubusercontent.com/${repository}/${version}/`,
-  `https://cdn.jsdelivr.net/gh/${repository}@${version}/`,
-];
-const files = ['02-GPT-6.3-Astra', '02-GPT-Ada', '02-Opus-5.6'].map((f) => `${f}-提示词.md`);
 const models = ['GPT-6.3 Astra', 'GPT-Ada', 'Claude Opus 5.6'];
 const short = (s) => s.replace('Claude ', '');
-const isPrompt = (g) => g.file !== undefined;
+const isPrompt = (g) => typeof g.text === 'string';
 const norm = (url) => (url || '').replace(/\/$/, '');
 const title = (g) => g.title.split('（')[0] || g.title;
 const description = (g) => g.title.match(/（(.+)）$/)?.[1] || g.note;
@@ -86,102 +80,12 @@ function save(id) {
   if (tab === 'favorites') render();
 }
 const heart = (g) => `<button class="heart" data-save="${g.id}">${icon('heart')}</button>`;
-// Only request remote screenshots provided by the upstream catalog. Always keep an illustrated fallback.
-function image(g, priority = false) {
-  return `<div class="cover"><img class="fallback" src="${poster(g)}" alt="">${g.cover ? `<img class="shot" alt="${esc(title(g))}" loading="${priority ? 'eager' : 'lazy'}" referrerpolicy="no-referrer" src="${hosts[0]}assets/screenshots/${g.id}.jpg">` : ''}</div>`;
-}
-document.addEventListener(
-  'error',
-  (e) => {
-    const img = e.target;
-    if (!img.classList?.contains('shot')) return;
-    if (img.src.startsWith(hosts[0])) img.src = img.src.replace(hosts[0], hosts[1]);
-    else img.remove();
-  },
-  true,
-);
-document.addEventListener(
-  'load',
-  (e) => {
-    if (e.target.classList?.contains('shot')) e.target.classList.add('ready');
-  },
-  true,
-);
-// The snapshot contains the index only. Read public text blocks from their pinned sources when needed.
-const textCache = new Map(),
-  pending = new Map();
-async function fetchFile(file) {
-  const path = files[file];
-  const sources = [
-    { url: hosts[0] + path, delay: 4500 },
-    { url: hosts[1] + path, delay: 6000 },
-    {
-      url: `https://api.github.com/repos/${repository}/contents/${path}?ref=${version}`,
-      headers: { Accept: 'application/vnd.github.raw+json' },
-      delay: 9500,
-    },
-  ];
-  for (const { url, delay, headers } of sources) {
-    const request = new AbortController();
-    const timeout = setTimeout(() => request.abort(), delay);
-    try {
-      const r = await fetch(url, { headers, signal: request.signal, referrerPolicy: 'no-referrer' });
-      if (!r.ok) continue;
-      const blocks = [...(await r.text()).matchAll(/^```text\r?\n([\s\S]*?)\r?\n```\s*$/gm)];
-      const group = prompts.filter((p) => p.file === file);
-      if (blocks.length !== group.length) continue;
-      group.forEach((p) => textCache.set(p.id, blocks[p.index][1]));
-      return;
-    } catch {
-      // Network or decoding failure: try the same pinned file on the next host.
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-  throw new Error('source unavailable');
-}
-function ensure(file) {
-  if (!pending.has(file))
-    pending.set(
-      file,
-      fetchFile(file).catch((err) => {
-        pending.delete(file);
-        throw err;
-      }),
-    );
-  return pending.get(file);
-}
-function displayText() {
-  $$('pre[data-text]').forEach((el) => {
-    if (!el.isConnected) return;
-    const g = entries.get(el.dataset.text),
-      txt = textCache.get(g.id);
-    if (txt) {
-      el.textContent = el.closest('dialog') ? txt : txt.slice(0, 320);
-      el.classList.add('loaded');
-    } else if (!pending.has(g.file))
-      el.innerHTML = `读取失败。<button data-retry="${g.file}">重试</button> · ${external(`https://github.com/${repository}/blob/${version}/${files[g.file]}#${g.id.split('-').slice(1).join('-')}`, '查看源文件')}`;
-  });
-}
-function loadTexts(file) {
-  if (pending.has(file)) {
-    displayText();
-    return;
-  }
-  ensure(file)
-    .then(() => {
-      displayText();
-      if (tab !== 'games' && $('#search').value.trim()) render();
-    })
-    .catch(displayText);
+// All art and prompt text are generated or stored locally. Only explicit links leave the directory.
+function image(g) {
+  return `<div class="cover"><img class="poster" src="${poster(g, featured.includes(g))}" alt="${esc(title(g))} · 幻湾主题插画"></div>`;
 }
 async function copy(g) {
-  try {
-    await ensure(g.file);
-  } catch {
-    return toast('暂时无法读取原文，请重试或查看来源');
-  }
-  const text = textCache.get(g.id);
+  const text = g.text;
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -198,10 +102,10 @@ async function copy(g) {
     }
     if (!ok) {
       detail(g);
-      return toast('请选中原文手动复制');
+      return toast('请选中提示词手动复制');
     }
   }
-  toast('已复制完整收录文本');
+  toast('已复制幻湾提示词');
 }
 let tab,
   model = '',
@@ -213,7 +117,7 @@ const options = (values, all, fn = (v) => v) =>
   `<option value="">${all}</option>` +
   values.map((v) => `<option value="${esc(v)}">${esc(fn(v))}</option>`).join('');
 $('#collection').innerHTML = options(
-  Array.from({ length: 21 }, (_, i) => i + 1),
+  [...new Set(games.map((g) => g.collection))].sort((a, b) => a - b),
   '全部合集',
   (v) => '合集 ' + String(v).padStart(2, '0'),
 );
@@ -272,7 +176,7 @@ function route() {
   $('#search').placeholder = game ? '搜索游戏、作者、标签…' : pr ? '搜索提示词、主题、作者…' : '搜索收藏…';
   $('#note').hidden = game;
   $('#note').textContent = pr
-    ? '按来源收录的公开指令，含多轮、节选及工作流。点击卡片查看全文与出处。'
+    ? '以下为幻湾按公开主题编写的练习，不是作者原文。模型与作者信息来自参考项目，点击「参考来源」查看原帖。'
     : '仅保存在当前浏览器，清除网站数据会移除收藏。';
   $('#collection').parentElement.hidden = $('#access').hidden = !game;
   $('#source-box').hidden = $('#kind-box').hidden = game;
@@ -281,7 +185,6 @@ function route() {
   reset();
   slide(0);
   scrollTo(0, 0);
-  if (pr) files.forEach((_, i) => loadTexts(i));
 }
 function filterList() {
   let arr =
@@ -291,7 +194,7 @@ function filterList() {
     if (model && model !== g.model) return false;
     if (
       q &&
-      ![g.title, g.id, g.author, g.model, g.note, g.kind, ...(g.tags || []), textCache.get(g.id)]
+      ![g.title, g.id, g.author, g.model, g.note, g.kind, ...(g.tags || []), g.topic, g.text]
         .join(' ')
         .toLowerCase()
         .includes(q)
@@ -324,10 +227,10 @@ function gameCard(g) {
       '',
     )}${/下载/.test(g.status) ? `<button class="visit" data-open="${g.id}">下载说明</button>` : external(g.url, accessible(g) ? '前往' : '查看', 'visit')}</div></div></article>`;
 }
-const block = (g) => `<pre data-text="${g.id}">正在读取公开原文…</pre>`;
+const block = (g) => `<pre class="loaded">${esc(g.text)}</pre>`;
 const copyButton = (g) => `<button data-copy="${g.id}" class="copy">${icon('copy')}复制</button>`;
 function promptCard(g) {
-  return `<article class="card prompt"><div class="meta">${short(g.model)} · ${languages[g.language]} · ${esc(g.kind)}</div>${heart(g)}<h3><button class="open" data-open="${g.id}">${esc(g.title)}</button></h3><p>${esc(g.author)} · ${esc(g.prompt_completeness)}</p>${block(g)}<div class="row"><button class="primary" data-open="${g.id}">查看全文 ${icon('right')}</button>${copyButton(g)}${external(g.url, '原文', 'visit')}</div></article>`;
+  return `<article class="card prompt"><div class="meta">${short(g.model)} · ${languages[g.language]} · ${esc(g.kind)}</div>${heart(g)}<h3><button class="open" data-open="${g.id}">${esc(g.title)}</button></h3><p>幻湾练习 · 参考：${esc(g.author)}</p>${block(g)}<div class="row"><button class="primary" data-open="${g.id}">查看全文 ${icon('right')}</button>${copyButton(g)}${external(g.url, '参考来源', 'visit')}</div></article>`;
 }
 function render(append = false) {
   if (!append) {
@@ -354,16 +257,13 @@ function render(append = false) {
     !!($('#collection').value || $('#source').value || $('#kind').value || $('#available').checked),
   );
   updateStars();
-  [...new Set(rows.filter(isPrompt).map((p) => p.file))].forEach(loadTexts);
-  displayText();
 }
 function detail(g) {
   const pr = isPrompt(g),
     linked = pr ? [] : prompts.filter((p) => norm(p.game_url) === norm(g.url));
   $('#detail').innerHTML =
-    `${pr ? '' : image(g, true)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · ' + esc(g.prompt_completeness) : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) : ''}<p>${esc(g.note)}</p>${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${heart(g)}${external(pr ? g.url : g.source, '来源')}${pr ? external(g.game_url, '相关游戏') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
+    `${pr ? '' : image(g)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · 幻湾练习' : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${pr ? '参考作者：' : ''}${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) + `<p>参考主题：${esc(g.topic)}。上方为独立练习，并非原帖逐字摘录。</p>` : `<p>${esc(g.note)}</p>`}${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${heart(g)}${external(pr ? g.url : g.source, pr ? '参考来源' : '来源')}${pr ? external(g.game_url, '相关游戏') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
   updateStars();
-  if (pr) loadTexts(g.file);
   if (!$('dialog').open) $('dialog').showModal();
   $('dialog').scrollTop = 0;
 }
@@ -378,13 +278,13 @@ function schedule() {
 function slide(index) {
   current = (index + featured.length + 1) % (featured.length + 1);
   const g = featured[current - 1];
-  $('#art').innerHTML = g ? image(g, true) : '';
+  $('#art').innerHTML = g ? image(g) : '';
   $('#feature').innerHTML = g
     ? `<div class="eyebrow">${icon('spark')} 编辑精选 &nbsp; / &nbsp; 0${current}</div><h1>${esc(title(g))}</h1><p>${esc(description(g))} · ${esc(g.author || g.model)}</p><button class="primary" data-open="${g.id}">查看作品 ${icon('right')}</button>`
     : `<div class="eyebrow"><b></b>HUAN WAN &nbsp; / &nbsp; AI ARCADE</div><h1>探索 <em>AI</em> 游戏世界</h1><p>一条提示词，开启一个新世界。</p><div class="stats">${[
         ['pad', games.length, '游戏入口'],
-        ['code', prompts.length, '公开提示词'],
-        ['layers', '21', '精选合集'],
+        ['code', prompts.length, '提示词练习'],
+        ['layers', new Set(games.map((g) => g.collection)).size, '精选合集'],
       ]
         .map(([i, n, t]) => `<span>${icon(i)}<strong>${n}</strong>${t}</span>`)
         .join('')}</div>`;
@@ -443,7 +343,6 @@ document.addEventListener('click', (e) => {
   if (d.open) detail(entries.get(d.open));
   if (d.copy) copy(entries.get(d.copy));
   if (d.slide !== undefined) slide(+d.slide);
-  if (d.retry !== undefined) loadTexts(+d.retry);
   for (const key of ['model', 'tag', 'lang'])
     if (d[key] !== undefined) {
       if (key === 'tag' && tab !== 'games') {
