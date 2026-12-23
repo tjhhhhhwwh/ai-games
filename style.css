@@ -237,7 +237,6 @@ nav a[aria-current]:after {
 }
 #hero:before {
   background: url('./art/harbor.png') 75% 65% / cover no-repeat;
-  image-rendering: pixelated;
   max-width: 1800px;
   margin: auto;
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 95%, transparent);
@@ -488,7 +487,6 @@ h2 {
 .pick-hit img,
 .cover img {
   display: block;
-  image-rendering: pixelated;
   object-fit: cover;
   width: 100%;
   height: 100%;
@@ -768,7 +766,6 @@ body:not([data-tab='games']) #genres:before {
 .related {
   color: var(--blue);
 }
-#available,
 #linked {
   width: 17px;
   height: 17px;
@@ -808,7 +805,7 @@ body:not([data-tab='games']) #genres:before {
   border-radius: 14px 14px 0 0;
 }
 .cover {
-  aspect-ratio: 2.1;
+  aspect-ratio: 16 / 9;
   background: #213954;
 }
 .cover img {
@@ -1737,4 +1734,20 @@ body:has(dialog[open]) {
   #random svg {
     display: none;
   }
+}
+.cover {
+  position: relative;
+}
+.art-label {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  background: #06101db8;
+  border: 1px solid #ffffff32;
+  color: #f3f8ff;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 5px;
 }

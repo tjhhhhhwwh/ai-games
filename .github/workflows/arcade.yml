@@ -23,8 +23,16 @@ jobs:
           mkdir -p _site/games _site/art
           cp index.html submit.html harbor-7f3c9a.html mark.svg sitemap.xml CREDITS.txt _site/
           cp app.js harbor.js catalog.js scenery.js play.js style.css game.css _site/
+          mkdir -p _site/art/preview
+          for page in games/*.html; do
+            id=$(basename "$page" .html)
+            if test -f "art/preview/$id.webp"; then cp "art/preview/$id.webp" _site/art/preview/; fi
+          done
           cp art/*.png _site/art/
+          cp -R arcade _site/
+          for script in arcade/*.js; do node --check "$script"; done
           cp games/*.html _site/games/
+          node --test tests/*.test.mjs
           node --check _site/catalog.js
           test "$(find _site/games -type f | wc -l)" = "$(grep -c '/games/.*\.html' _site/sitemap.xml)"
       - uses: actions/upload-pages-artifact@v4

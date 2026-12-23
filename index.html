@@ -11,13 +11,10 @@
     <title>幻湾 Arcade · AI 游戏厅</title>
     <link rel="icon" href="./mark.svg" />
     <link rel="preload" as="image" href="./art/harbor.png" />
-    <link rel="stylesheet" href="./style.css?v=6" />
-    <link rel="preload" as="image" href="./art/ink.png" fetchpriority="low" />
-    <link rel="preload" as="image" href="./art/rally.png" fetchpriority="low" />
-    <link rel="preload" as="image" href="./art/abyss.png" fetchpriority="low" />
-    <script defer src="./catalog.js?v=6-c9fdcd864687"></script>
-    <script defer src="./scenery.js?v=6"></script>
-    <script defer src="./app.js?v=7"></script>
+    <link rel="stylesheet" href="./style.css?v=10" />
+    <script defer src="./catalog.js?v=6-9e04a0fc2cbf"></script>
+    <script defer src="./scenery.js?v=10"></script>
+    <script defer src="./app.js?v=10"></script>
   </head>
   <body>
     <header>
@@ -99,7 +96,6 @@
         <div id="genres"></div>
         <div id="filters" hidden>
           <label>合集<select id="collection" aria-label="合集"></select></label>
-          <label id="access"><input type="checkbox" id="available" />仅显示快照可访问的入口</label>
           <label id="with-prompts"><input type="checkbox" id="linked" />有关联 Prompt</label>
           <label id="source-box">来源<select id="source" aria-label="提示词来源"></select></label>
           <label id="kind-box">类型<select id="kind" aria-label="指令类型"></select></label>
@@ -122,7 +118,7 @@
         ><span>外部索引基于 2026.12.22 快照 · 外部作品可能需要登录、下载或桌面设备。</span>
       </div>
       <div>
-        封面为主题插画，非游戏截图。<a
+        封面含作品预览及主题海报。<a
           href="https://github.com/tjhhhhhwwh/ai-games/issues/new"
           target="_blank"
           rel="noopener noreferrer"

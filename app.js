@@ -38,6 +38,22 @@ const external = (url, label, cls = '') =>
     ? `<a href="${esc(url)}" class="${cls}" rel="noopener noreferrer" target="_blank">${label} ${icon('arrow')}</a>`
     : '';
 const { games, prompts, editions } = catalog;
+// Never replace a missing preview with a different game's image.
+document.addEventListener(
+  'error',
+  (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.dataset.cover) return;
+    const game = entries.get(image.dataset.cover);
+    if (!game) return;
+    delete image.dataset.cover;
+    image.src = titlePoster(game);
+    image.alt = game.title + ' · 主题海报';
+    const label = image.parentElement.querySelector('.art-label');
+    if (label) label.textContent = '主题海报';
+  },
+  true,
+);
 const internal = (id, label, cls = '') => `<a class="${cls}" href="./games/${id}.html">${label}</a>`;
 const playLink = (g, cls = '') => internal(g.id, `立即玩 ${icon('play')}`, cls);
 const original = (g) => g.id.startsWith('hw-');
@@ -45,6 +61,8 @@ const promptLink = (g) =>
   original(g) ? internal(g.gameId, '关联作品', 'visit') : external(g.url, '参考来源', 'visit');
 const topics = [
   { id: 'catalog', title: '全部作品' },
+  { id: 'rpg', title: 'RPG · 角色扮演', genre: 'RPG' },
+  { id: 'worlds', title: '3D 世界', genre: '3D' },
   { id: 'recent', title: '最新收录' },
   { id: 'originals', title: '站内可玩' },
   ...editions.topics,
@@ -58,9 +76,7 @@ const isPrompt = (g) => typeof g.text === 'string';
 
 const title = (g) => g.title.split('（')[0] || g.title;
 const description = (g) => g.title.match(/（(.+)）$/)?.[1] || g.note;
-const accessible = (g) => /可玩$|可访问/.test(g.status) && !/未确认|失败/.test(g.status);
 const features = editions.featured.map(([id, art, caption]) => ({ game: entries.get(id), art, caption }));
-const featured = features.map((f) => f.game);
 const leads = editions.leads.map((id) => entries.get(id));
 const picks = [...new Set([...leads, ...games])];
 const promptsByGame = new Map();
@@ -110,9 +126,8 @@ function save(id) {
   }
 }
 const heart = (g) => `<button class="heart" data-save="${g.id}">${icon('heart')}</button>`;
-// All art and prompt text are generated or stored locally. Only explicit links leave the directory.
 function image(g) {
-  return `<div class="cover"><img class="poster" src="${poster(g, featured.includes(g))}" alt="${esc(title(g))} · 幻湾主题插画"></div>`;
+  return `<div class="cover"><img class="poster" loading="lazy" data-cover="${g.id}" src="${poster(g)}" alt="${esc(title(g))} · ${artLabel(g)}">${g.engine ? '' : `<span class="art-label">${artLabel(g)}</span>`}</div>`;
 }
 async function copy(g) {
   const text = g.text;
@@ -156,7 +171,7 @@ $('#source').innerHTML = options([...new Set(prompts.map((p) => p.url))], '全�
   return `${p.author} · ${p.title.slice(0, 20)}`;
 });
 $('#kind').innerHTML = options([...new Set(prompts.map((p) => p.kind))], '全部类型');
-const tags = ['3D', '探索', '模拟', '竞速', '射击', '休闲', '解谜', '动作', 'RPG', '像素'];
+const tags = ['RPG', '3D', '探索', '模拟', '竞速', '射击', '休闲', '解谜', '动作', '像素'];
 const languages = { zh: '中文', en: '英文', ja: '日文', hu: '匈牙利文' };
 function chips() {
   const chip = (kind, v, label, selected, n) =>
@@ -199,12 +214,13 @@ function reset() {
   model = tag = lang = '';
   $('#chips').scrollLeft = $('#genres').scrollLeft = 0;
   $('#search').value = '';
-  $('#linked').checked = $('#available').checked = false;
+  $('#linked').checked = false;
   $$('select').forEach((s) => (s.selectedIndex = 0));
   chips();
   render();
 }
 function selectedGames() {
+  if (shelf.genre) return picks.filter((g) => g.tags.includes(shelf.genre));
   if (shelf.id === 'originals') return games.filter((g) => g.engine);
   if (shelf.id === 'recent') return [...games].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 24);
   if (shelf.games) return shelf.games.map((id) => entries.get(id));
@@ -258,7 +274,7 @@ function route() {
       : pr
         ? '幻湾独立编写的创作练习。原创实战可边玩边学；其他参考主题不代表原作者的提示词原文。'
         : '仅保存在当前浏览器，清除网站数据会移除收藏。';
-  $('#collection').parentElement.hidden = $('#access').hidden = $('#with-prompts').hidden = !game;
+  $('#collection').parentElement.hidden = $('#with-prompts').hidden = !game;
   $('#source-box').hidden = $('#kind-box').hidden = game;
   $('dialog').close();
   const currentTopic = $('#topics [aria-current]');
@@ -283,7 +299,18 @@ function filterList() {
     if (model && model !== g.model) return false;
     if (
       q &&
-      ![g.title, g.id, g.author, g.model, g.note, g.kind, ...(g.tags || []), g.topic, g.text]
+      ![
+        g.title,
+        g.tags?.includes('RPG') ? '角色扮演' : '',
+        g.id,
+        g.author,
+        g.model,
+        g.note,
+        g.kind,
+        ...(g.tags || []),
+        g.topic,
+        g.text,
+      ]
         .join(' ')
         .toLowerCase()
         .includes(q)
@@ -301,7 +328,6 @@ function filterList() {
       !$('#kind').value &&
       (!tag || g.tags.includes(tag)) &&
       (!$('#linked').checked || linkedPrompts(g).length) &&
-      (!$('#available').checked || accessible(g)) &&
       (!$('#collection').value || +$('#collection').value === g.collection)
     );
   });
@@ -311,7 +337,7 @@ function filterList() {
 }
 function gameCard(g) {
   const linked = linkedPrompts(g).length;
-  const label = /下载/.test(g.status) ? '下载说明' : accessible(g) ? '前往作品' : '查看入口';
+  const label = /下载/.test(g.status) ? '下载说明' : '前往作品';
   const action = g.engine
     ? playLink(g, 'visit')
     : /下载/.test(g.status)
@@ -360,13 +386,7 @@ function render(append = false) {
   $('#progress').textContent = `已显示 ${Math.min(n, limit)} / ${n}`;
   $('#filter').classList.toggle(
     'selected',
-    !!(
-      $('#collection').value ||
-      $('#source').value ||
-      $('#kind').value ||
-      $('#linked').checked ||
-      $('#available').checked
-    ),
+    !!($('#collection').value || $('#source').value || $('#kind').value || $('#linked').checked),
   );
   updateStars();
 }
@@ -397,12 +417,13 @@ function slide(index) {
   if (!features.length) return;
   current = (index + features.length) % features.length;
   $('#spot').scrollLeft = 0;
-  $('#spot').innerHTML = [0, 1, 2].slice(0, features.length)
+  $('#spot').innerHTML = [0, 1, 2]
+    .slice(0, features.length)
     .map((offset) => {
       const pos = (current + offset) % features.length;
-      const { game: g, art, caption } = features[pos];
+      const { game: g, caption } = features[pos];
       return `<article class="pick"><button class="pick-hit" data-open="${g.id}">
-    <img src="./art/${art}.png" alt="">
+    <img data-cover="${g.id}" src="${poster(g)}" alt="${artLabel(g)}">
     <span class="serial">0${pos + 1} <i></i> ${esc(g.tags[0])}</span>
     <span class="caption"><strong>${esc(title(g))}</strong>${esc(caption)}</span>
     <span class="enter">${icon('right')}</span></button></article>`;
@@ -459,7 +480,7 @@ for (const button of $$('.view button'))
   };
 $('#random').onclick = () => {
   const pool = (tab === 'games' ? results : games).filter(
-    (g) => accessible(g) && !/下载|源码|合集|工具|商店|介绍页/.test(g.status),
+    (g) => !/下载|源码|合集|工具|商店|介绍页/.test(g.status),
   );
   if (pool.length) detail(pool[Math.floor(Math.random() * pool.length)]);
   else toast('当前筛选下没有可随机打开的作品');
@@ -473,7 +494,7 @@ $('dialog').onclick = (e) => {
   if (e.target === $('dialog')) $('dialog').close();
 };
 $('#search').oninput = () => render();
-$$('select, #available, #linked').forEach((s) => (s.onchange = () => render()));
+$$('select, #linked').forEach((s) => (s.onchange = () => render()));
 $('#reset').onclick = reset;
 $('#empty button').onclick = () => (tab === 'favorites' && !saved.size ? (location.hash = 'games') : reset());
 $('#filter').onclick = () => setPanel($('#filters').hidden);
