@@ -9,6 +9,14 @@
 <p>制作说明：根据公开仓库简介或 README 中的 AI 辅助创作说明自动收录，未独立核实。</p><p class="status">收录时：页面可访问（未实际试玩）。外部状态可能变化，请留意登录和下载要求。</p><div class="game-actions"><a class="primary" href="https://nao1215.github.io/rabbitrun/" target="_blank" rel="noopener noreferrer">前往作品 ↗</a><a class="" href="https://github.com/nao1215/rabbitrun" target="_blank" rel="noopener noreferrer">参考来源 ↗</a></div>
 </div></section>
 <div class="credit">nao1215 · 2026-12-23 收录 · 休闲 </div>
-
+<section><h2>配套创作练习 <small>3</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-lab-ext-gh-1402672212-1"><summary>屋顶快递 · 基础篇</summary><pre>请写一个可离线运行的单文件网页小游戏《屋顶快递》。用原创几何图形，适配手机和键盘。
+用 Canvas 画屋顶剪影，快递员自动向右跑。按空格或轻触画面起跳，落地后才允许再次起跳。跨过 5 个天台就把包裹送到信箱。
+验收：在半空连按三次也不会再次加速上升；跌落后能从起点重新出发。</pre><button class="copy">复制练习</button></details>
+<details id="hw-lab-ext-gh-1402672212-2"><summary>屋顶快递 · 进阶篇</summary><pre>继续完善《屋顶快递》的跳跃手感玩法，保留原有操作与胜负条件。
+为平台边缘增加 90 毫秒离地宽限和 110 毫秒落地前输入缓存。显示一条可关闭的时间尺，用不同形状标记按键、离地与实际起跳。
+验收：离开边缘 60 毫秒时仍可跳，超过 90 毫秒则不行；落地前 80 毫秒的输入只触发一次。</pre><button class="copy">复制练习</button></details>
+<details id="hw-lab-ext-gh-1402672212-3"><summary>屋顶快递 · 专业篇</summary><pre>为《屋顶快递》实现可验证的跳跃手感系统。把规则与画面解耦，交付可运行代码和测试用例。
+将物理步进固定为每秒 60 次，记录每次按键对应的逻辑帧号。加入上一局的半透明跑步轨迹，回放只能读取输入，不能参与碰撞或拾取。
+验收：以每秒 30 帧和 120 帧渲染相同记录，最终落点相差不到 1 像素，包裹计数一致。</pre><button class="copy">复制练习</button></details></section>
 <section><h2>接着探索</h2><div class="related-games"><a href="./hw-lights.html">潮汐灯阵 →</a><a href="./hw-pairs.html">深海拾忆 →</a><a href="./c1-002.html">Mossmere →</a></div></section>
 <footer><a href="../#prompts">Prompt 库</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>
