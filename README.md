@@ -1,4 +1,4 @@
-# 蓝屿 Arcade · AI 游戏厅
+# 幻湾 Arcade · AI 游戏厅
 
 [进入游戏大厅](https://tjhhhhhwwh.github.io/ai-games/) · [Prompt 库](https://tjhhhhhwwh.github.io/ai-games/#prompts) · [我的收藏](https://tjhhhhhwwh.github.io/ai-games/#favorites)
 

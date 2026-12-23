@@ -260,7 +260,7 @@ function route() {
   const game = tab === 'games',
     pr = tab === 'prompts';
   const name = game ? '游戏大厅' : pr ? 'Prompt 库' : '我的收藏';
-  document.title = `${name} · 蓝屿 Arcade`;
+  document.title = `${name} · 幻湾 Arcade`;
   $$('nav a').forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -381,7 +381,7 @@ function slide(index) {
   $('#art').innerHTML = g ? image(g, true) : '';
   $('#feature').innerHTML = g
     ? `<div class="eyebrow">${icon('spark')} 编辑精选 &nbsp; / &nbsp; 0${current}</div><h1>${esc(title(g))}</h1><p>${esc(description(g))} · ${esc(g.author || g.model)}</p><button class="primary" data-open="${g.id}">查看作品 ${icon('right')}</button>`
-    : `<div class="eyebrow"><b></b>BLUE ISLE &nbsp; / &nbsp; AI ARCADE</div><h1>探索 <em>AI</em> 游戏世界</h1><p>一条提示词，开启一个新世界。</p><div class="stats">${[
+    : `<div class="eyebrow"><b></b>HUAN WAN &nbsp; / &nbsp; AI ARCADE</div><h1>探索 <em>AI</em> 游戏世界</h1><p>一条提示词，开启一个新世界。</p><div class="stats">${[
         ['pad', games.length, '游戏入口'],
         ['code', prompts.length, '公开提示词'],
         ['layers', '21', '精选合集'],
