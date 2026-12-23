@@ -1,196 +1,4 @@
-// A small, deterministic pixel landscape. Draw once, then scale with nearest neighbour.
-function landscape(canvas, seed = 1) {
-  const ctx = canvas.getContext('2d');
-  const w = (canvas.width = 640),
-    h = (canvas.height = 158);
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const rand = (n) => Math.floor(random() * n);
-  function box(x, y, width, height, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(width), Math.round(height));
-  }
-  function disc(x, y, r, c) {
-    for (let i = -r; i <= r; i++) {
-      const d = Math.round(Math.sqrt(r * r - i * i));
-      box(x - d, y + i, d * 2 + 1, 1, c);
-    }
-  }
-  function grad(y, len, colors) {
-    const g = ctx.createLinearGradient(0, y, 0, y + len);
-    colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
-    box(0, y, w, len, g);
-  }
-  grad(0, 110, ['#142d56', '#28538e', '#4a85c3', '#92c9ef', '#ffdbb7']);
-  for (let i = 0; i < 245; i++) {
-    const x = rand(640),
-      y = rand(80);
-    box(x, y, 1, 1, '#d6eeff99');
-    if (i % 21 === 0) {
-      box(x - 1, y, 3, 1, '#c5edff');
-      box(x, y - 2, 1, 5, '#c5edff');
-    }
-  }
-  for (const [x, y] of [
-    [361, 25],
-    [389, 34],
-    [585, 16],
-    [268, 49],
-  ]) {
-    for (let i = 0; i < 32; i++)
-      box(x + i, y - Math.floor(i / 3), 2, 1, `rgba(209,241,255,${(32 - i) / 40})`);
-    box(x - 1, y, 3, 1, '#fff');
-  }
-  const mx = 459,
-    my = 51;
-  for (let i = 8; i > 0; i--) disc(mx, my, 22 + i * i, '#abdbff0b');
-  disc(mx, my, 22, '#e7f7ff');
-  disc(mx, my, 21, '#fffce3');
-  for (let i = 0; i < 17; i++) {
-    const t = random() * 6.28,
-      r = rand(19);
-    disc(mx + Math.cos(t) * r, my + Math.sin(t) * r, 1 + rand(3), '#ffeccb77');
-  }
-  function cloud(cx, cy, size) {
-    const parts = [];
-    for (let i = 0; i < size; i++) {
-      const dx = rand(size * 4) - size * 2;
-      const r = 2 + rand(size * 0.45) * (1 - Math.abs(dx) / (size * 2));
-      parts.push([cx + dx, cy - r - rand(size * 0.17), Math.round(r)]);
-    }
-    for (const [ox, oy, col] of [
-      [-1, -2, '#b7dff7'],
-      [0, -1, '#85b5e0'],
-      [2, 1, '#6497cc'],
-      [3, 4, '#5284bb'],
-    ]) {
-      for (const [x, y, r] of parts) {
-        disc(x + ox, y + oy, r, col);
-        box(x + ox - r, y + oy, r * 2, Math.max(1, cy - y), col);
-      }
-    }
-    for (let i = 0; i < 26; i++)
-      box(cx + rand(size * 5) - size * 2.5, cy + rand(8) - 2, 1 + rand(23), 1, '#90bde6');
-  }
-  cloud(613, 56, 35);
-  cloud(321, 68, 32);
-  cloud(386, 79, 18);
-  cloud(514, 73, 17);
-  cloud(577, 82, 24);
-  for (let i = 0; i < 120; i++) box(rand(640), 62 + rand(41), 2 + rand(38), 1, '#f9f8ed40');
-  for (const [x, y] of [
-    [397, 50],
-    [409, 56],
-    [416, 47],
-    [481, 68],
-    [486, 65],
-  ]) {
-    box(x, y, 2, 1, '#162c4c');
-    box(x + 2, y + 1, 1, 1, '#162c4c');
-    box(x + 3, y, 2, 1, '#162c4c');
-  }
-  for (let k = 0; k < 3; k++) {
-    let noise = 0;
-    for (let x = 0; x < w; x++) {
-      noise = noise * 0.94 + random() * 2 - 1;
-      let y =
-        91 +
-        6 * k +
-        Math.sin(x / 13 + k * 6.6) * 3 +
-        Math.sin(x / 32 + 2 * k) * 5 +
-        noise +
-        Math.cos(x / 6) * 2;
-      box(x, y, 1, 110 - y, ['#7299c4', '#547fac', '#3c6493'][k]);
-    }
-  }
-  grad(107, 51, ['#a1d3f3', '#5895cb', '#3569a5', '#214878', '#152f54']);
-  for (let i = 0; i < 1600; i++) {
-    const x = rand(w),
-      y = rand(51);
-    box(x, 107 + y, rand(13) + 1, 1, random() < 0.5 ? '#13355b29' : '#a0ddff42');
-    if (i % 6 === 0)
-      box(mx + (random() - 0.6) * (36 + y), 107 + y, 1 + rand(13), 1, `rgba(255,247,212,${0.8 - y / 68})`);
-  }
-  function pine(x, y, s, c) {
-    box(x, y - s, 1, s, c);
-    for (let i = 2; i < s * 0.88; i++) {
-      const a = Math.floor(i * 0.23 * (0.5 + random() * 0.7));
-      box(x - a, y - s + i, 1 + a * 2, 1, c);
-    }
-  }
-  function island(left, right, y, peak, base, color, trees) {
-    let a = 0;
-    for (let x = left; x < right; x++) {
-      a = a * 0.89 + random() * 2 - 1;
-      const t = (x - left) / (right - left),
-        edge = Math.sin(t * Math.PI),
-        top = y - Math.max(0, peak * edge + a);
-      box(x, top, 1, base - top, color);
-      if (random() < 0.22) box(x, top + 1, rand(3), rand(7), '#6b9bbb44');
-      if (trees && random() < 0.32) pine(x, top + 1, Math.round((5 + rand(trees)) * edge), color);
-    }
-  }
-  island(254, 402, 113, 22, 114, '#234774', 12);
-  island(558, 700, 115, 36, 115, '#203e69', 20);
-  island(482, 605, 119, 26, 119, '#172f51', 11);
-  // Lighthouse: alternating blue shadow and moonlit masonry, lantern room and gallery.
-  const bx = 537;
-  for (let j = 0; j < 37; j++) {
-    const r = 5 + Math.floor(j / 11);
-    box(bx - r, 55 + j, 2 * r, 1, '#132949');
-    box(bx - r + 1, 55 + j, r, 1, '#89b0d3');
-    box(bx - r + 1, 55 + j, 2, 1, '#e5f3f8');
-    if (j % 17 < 6) {
-      box(bx - r + 1, 55 + j, r, 1, '#b95849');
-      box(bx - r + 1, 55 + j, 2, 1, '#f99969');
-    }
-    if (j % 11 < 3) box(bx - 2, 55 + j, 1, 1, '#172b4d');
-  }
-  for (let j = 0; j < 9; j++) box(bx - j, 36 + j, 2 * j + 1, 1, '#0b203f');
-  box(bx, 29, 1, 9, '#101e36');
-  box(bx, 30, 6, 3, '#ff9068');
-  box(bx + 4, 31, 4, 2, '#ff9068');
-  box(bx - 6, 45, 13, 10, '#0e213c');
-  box(bx - 5, 45, 11, 6, '#ffb756');
-  box(bx - 3, 45, 5, 6, '#fff8d0');
-  box(bx + 2, 45, 1, 6, '#553e3a');
-  box(bx - 10, 51, 21, 3, '#11213e');
-  box(bx - 10, 48, 21, 1, '#11213e');
-  for (let i = -10; i <= 10; i += 4) box(bx + i, 49, 1, 2, '#11213e');
-  for (let i = 0; i < 12; i++) disc(bx - 2, 47, 3 + i, '#ffcb640b');
-  for (let i = 0; i < 90; i++) {
-    let r = Math.floor(i / 9);
-    box(bx - 6 - i, 46 - r, 1, 3 + 2 * r, `rgba(255,239,171,${0.42 - i / 215})`);
-  }
-  function cabin(x, y) {
-    box(x, y, 15, 8, '#10213e');
-    box(x, y, 5, 8, '#6789a9');
-    for (let i = 0; i < 6; i++) {
-      box(x + 2 - i, y - 6 + i, 11 + i * 2, 1, '#0e223d');
-      box(x + 2 - i, y - 6 + i, 2, 1, '#ec8157');
-    }
-    for (let i = 0; i < 3; i++) box(x + 2 + i * 5, y + 2, 2, 3, '#ffd071');
-  }
-  cabin(517, 91);
-  cabin(545, 90);
-  cabin(562, 99);
-  for (let i = 0; i < 43; i++) box(503 + rand(75), 120 + rand(8), rand(10) + 1, 1, '#91b9d37a');
-  island(206, 372, 137, 21, 137, '#122946', 24);
-  island(508, 692, 161, 37, 162, '#0c203a', 41);
-  island(266, 413, 160, 21, 162, '#0c203a', 18);
-  for (const x of [613, 597, 629, 635, 320, 346]) pine(x, 150, 40 + rand(36), '#091b32');
-  for (let i = 0; i < 74; i++) {
-    let x = rand(w);
-    if (x < 360 || x > 558) box(x, 132 + rand(26), 2, 1, '#a4cee296');
-  }
-  // A little sail in the bay.
-  box(415, 118, 14, 2, '#142942');
-  box(417, 120, 10, 1, '#142942');
-  box(421, 105, 1, 13, '#122842');
-  for (let i = 0; i < 11; i++) {
-    box(420 - Math.floor(i / 2), 106 + i, 1 + Math.floor(i / 2), 1, '#ffefd9');
-    box(423, 108 + i, Math.floor(i * 0.5), 1, '#d3e7fa');
-  }
-}
+'use strict';
 
 // Stable artwork per entry; no image requests.
 const artCache = new Map();
@@ -215,19 +23,23 @@ function poster(game, curated) {
   // Pick an illustration from the entry's subject, not the availability of external media.
   const subject = [game.title, ...game.tags].join(' ');
   const themes = [
+    [/泳池|游泳馆/, 'pool'],
+    [/滑雪|雪山|滑板滑雪/, 'snow'],
+    [/狼|小狗|柴犬/, 'wolf'],
     [/水墨|山水|国风|古风|修仙|寺庙|江湖|山河/, 'ink'],
     [/糖果|甜点|冰淇淋/, 'candy'],
     [/村庄|小镇|小城|建造|农场|花园|田园|种田|森林|木屋/, 'valley'],
     [/大教堂|哥特|古堡|地牢|城堡|魂系|骑士|魔法/, 'abbey'],
-    [/赛车|竞速|汽车|驾驶|公路|漂移|越野/, 'race'],
-    [/潜艇|深海|海底|鱼|水族|水下|泳池|水母/, 'reef'],
+    [/赛车|保时捷|跑车|竞速|汽车|驾驶|公路|漂移|越野/, 'race'],
+    [/潜艇|深海|海底|鱼|水族|水下|水母/, 'reef'],
     [/行星|星空|星球|太空|宇宙|星际|银河|月球|黑洞|飞船|火星/, 'orbit'],
-    [/猫|狐|狗|狼|小熊|小兔|小鸭|宠物/, 'paws'],
+    [/猫|狐|狗|小熊|小兔|小鸭|宠物/, 'paws'],
     [/城市|都市|赛博|街头|夜景|机器人|废墟|射击|枪战|丧尸|机甲/, 'skyline'],
     [/飞行|飞越|飞机|山谷|滑翔|飞翔|风景|自然|日落|风吹/, 'peaks'],
     [/卡牌|棋|卡组|扑克|桌游|拼图|解谜|找规律/, 'cards'],
   ];
-  const scene = themes.find(([pattern]) => pattern.test(subject))?.[1];
+  const themeFor = (text) => themes.find(([pattern]) => pattern.test(text))?.[1];
+  const scene = themeFor(game.title) || themeFor(subject);
   const grad = (y, height, ...colors) => {
     const g = ctx.createLinearGradient(0, y, 0, y + height);
     colors.forEach((c, i) => g.addColorStop(i / (colors.length - 1), c));
@@ -251,7 +63,7 @@ function poster(game, curated) {
   }
   function finish() {
     // Give variations of a scene different palettes while keeping the curated set consistent.
-    if (scene && !curated) {
+    if (scene && !curated && !['paws', 'wolf', 'pool', 'snow'].includes(scene)) {
       const toned = document.createElement('canvas');
       toned.width = c.width;
       toned.height = c.height;
@@ -265,6 +77,80 @@ function poster(game, curated) {
     return artCache.get(game.id);
   }
   const x0 = 85 + r(20);
+  if (scene === 'pool') {
+    // Late sun through the tall windows of an indoor pool.
+    grad(0, 55, '#44334d', '#fd9864', '#ffe9ac');
+    for (let i = 0; i < 9; i++) dot(r(160), 46, 4 + r(10), '#ba6670');
+    dot(x0, 32, 10, '#fff4ac');
+    for (let x = 0; x < 160; x += 15) {
+      fill(x, 0, 3, 53, '#302942');
+      fill(x + 3, 0, 1, 53, '#d67856');
+    }
+    for (let y = 8; y < 52; y += 14) fill(0, y, 160, 1, '#503346');
+    for (let i = 0; i < 28; i++) fill(i, 0, 1, 48 - i * 1.6, '#23253e');
+    fill(0, 52, 160, 4, '#ffbe7c');
+    grad(56, 34, '#28afbd', '#176a91', '#14264c');
+    for (let y = 56; y < 90; y++) {
+      const width = (y - 56) * 0.8;
+      fill(0, y, 39 - width, 1, '#513752');
+      fill(121 + width, y, 40, 1, '#513752');
+      for (let x = 39; x <= 121; x += 41) fill(x + ((x - 80) * width) / 41, y, 2, 1, '#f1ba87');
+      for (let j = 0; j < 7; j++) fill(x0 - 10 + r(22), y, 2 + r(8), 1, '#ffdd9480');
+    }
+    for (let j = 0; j < 115; j++) fill(r(160), 56 + r(34), 2 + r(6), 1, '#aeefff5e');
+    for (let x of [39, 48]) {
+      fill(x, 47, 2, 15, '#183749');
+      fill(x, 46, 6, 2, '#e7e9d7');
+      fill(x + 5, 47, 1, 8, '#ffe9bf');
+    }
+    return finish();
+  }
+  if (scene === 'snow') {
+    grad(0, 90, '#237bad', '#a0dcfd', '#eefaff');
+    dot(41 + r(24), 25, 12, '#fff7cd');
+    for (let j = 0; j < 3; j++) {
+      const cx = 22 + 53 * j;
+      for (let i = 0; i < 48; i++) {
+        let y = 18 + i + Math.abs(1 - j) * 9;
+        fill(cx - i, y, i * 2 + 1, 1, '#7393c5');
+        fill(cx - i, y, i + 1 + r(5), 1, '#edfaff');
+      }
+    }
+    for (let x = 0; x < 160; x++) fill(x, 53 + 14 * Math.sin(x / 50), 1, 45, '#d9efff');
+    for (let i = 0; i < 33; i++) pine(r(42), 59 + r(15), 10 + r(31), '#123758', '#f1fcff');
+    for (let i = 0; i < 40; i++) fill(r(160), 69 + r(22), 2 + r(9), 1, '#8ec2e4');
+    for (let i = 0; i < 21; i++) {
+      fill(x0 - 11 + i, 69 - i * 0.6, 3, 2, '#202743');
+      fill(x0 - 18 + i, 60 - i * 0.45, 1, 1, '#374975');
+    }
+    fill(x0 - 6, 56, 8, 9, '#183462');
+    fill(x0 - 8, 49, 12, 10, '#f1421d');
+    fill(x0 - 5, 46, 11, 7, '#ff7022');
+    dot(x0 + 4, 43, 5, '#102349');
+    fill(x0 + 4, 42, 6, 2, '#ffd972');
+    for (let i = 0; i < 55; i++) fill(x0 - 12 - r(20), 64 + r(11), 2, 2, '#fff');
+    return finish();
+  }
+  if (scene === 'wolf') {
+    grad(0, 90, '#101738', '#346198', '#b3e4eb');
+    dot(x0, 31, 19, '#ebfbff');
+    ridge(52, 16, '#344973');
+    ridge(68, 10, '#1e3657');
+    for (let i = 0; i < 55; i++) pine(r(160), 87, 15 + r(38), '#0b1a30');
+    const x = x0 - 9;
+    for (let i = 0; i < 31; i++) {
+      fill(x - 8 - i, 65 + i * 0.38, i + 17, 2, '#101728');
+      fill(x - i * 0.27, 40 + i, 9 + i * 0.55, 2, '#101728');
+    }
+    dot(x + 5, 42, 8, '#101728');
+    for (let i = 0; i < 10; i++) {
+      fill(x + 7 - i, 28 + i, i, 2, '#101728');
+      fill(x - 8 + i, 33 + i * 0.7, 5, 6, '#101728');
+    }
+    fill(x, 38, 2, 1, '#c6ffff');
+    fill(0, 77, 160, 13, '#101728');
+    return finish();
+  }
   if (scene === 'valley') {
     grad(0, 90, '#74bade', '#ffecb2', '#89cf91');
     dot(112, 24, 13, '#fff6c7');
@@ -516,13 +402,26 @@ function poster(game, curated) {
         }
       for (let i = 0; i < 40; i++) fill(r(160), r(88), 1, 4, '#8ecff340');
     } else if (scene === 'paws') {
-      const fur = ['#d47336', '#493550', '#bd9873', '#485063'][r(4)];
+      const fur = /橘猫/.test(subject) ? '#ee8c39' : ['#d47336', '#493550', '#bd9873', '#485063'][r(4)];
+      grad(57, 33, '#76bcca', '#226294');
+      for (let i = 0; i < 70; i++) fill(r(160), 57 + r(22), 2 + r(9), 1, '#ffebb890');
+      fill(0, 75, 160, 15, '#895048');
+      fill(0, 75, 160, 2, '#f1b567');
+      for (let x = 0; x < 160; x += 15) fill(x, 75, 1, 15, '#522f37');
       dot(x0, 68, 23, fur);
       dot(x0, 48, 19, fur);
       for (let j = 0; j < 18; j++) {
         fill(x0 - 17, 19 + j, 1 + j * 0.85, 1, fur);
         fill(x0 + 17 - j * 0.85, 19 + j, 1 + j * 0.85, 1, fur);
       }
+      dot(x0, 75, 14, '#ffe7be');
+      for (const x of [x0 - 6, x0, x0 + 6]) fill(x - 1, 32, 3, 6, '#73412499');
+      for (const x of [x0 - 4, x0 + 4]) dot(x, 56, 5, '#ffebc9');
+      for (const sign of [-1, 1])
+        for (let j = 0; j < 11; j++) {
+          fill(x0 + sign * (13 + j), 53 - j * 0.25, 1, 1, '#fff1d8');
+          fill(x0 + sign * (13 + j), 55 + j * 0.24, 1, 1, '#fff1d8');
+        }
       for (const x of [x0 - 8, x0 + 8]) {
         dot(x, 48, 4, '#ffe69f');
         dot(x, 48, 3, '#1c1427');

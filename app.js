@@ -23,6 +23,8 @@ const paths = {
   github:
     'M9 22v-3.5c-4 1-4-2-6-2.5m12 6v-3.5q0-1.5-1-2.2c4-.5 6.5-2 6.5-6.4 0-1.7-.6-3-1.6-4 .3-.9.4-2.2-.2-3.8-1.6 0-3.2.9-4.1 1.5a13 13 0 0 0-5.2 0C8.5 3 6.9 2.1 5.3 2.1c-.6 1.6-.5 2.9-.2 3.8-1 1-1.6 2.3-1.6 4 0 4.4 2.5 5.9 6.5 6.4-.6.5-1 1.2-1 2.2',
   layers: 'm12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5',
+  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2q0-5 8-5t8 5v2',
+  list: 'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   arrow: 'M5 19 19 5M6 5h13v13',
   copy: 'M9 9h12v12H9zM5 15H3V3h12v2',
@@ -44,8 +46,41 @@ const norm = (url) => (url || '').replace(/\/$/, '');
 const title = (g) => g.title.split('（')[0] || g.title;
 const description = (g) => g.title.match(/（(.+)）$/)?.[1] || g.note;
 const accessible = (g) => /可玩$|可访问/.test(g.status) && !/未确认|失败/.test(g.status);
-const featured = ['c1-002', 'c1-007', 'c6-003', 'c1-003'].map((id) => entries.get(id));
-const picks = [...featured, ...games.filter((g) => !featured.includes(g))];
+const features = [
+  ['c1-002', 'valley', '看一座山谷小镇慢慢长大'],
+  ['c3-018', 'express', '在霓虹都市里自由驰骋'],
+  ['c1-007', 'vespers', '探入月光下的哥特教堂'],
+  ['c1-003', 'ink', '飞越十公里水墨山河'],
+  ['c6-003', 'rally', '在糖果赛道上练习漂移'],
+  ['c2-001', 'abyss', '驾驶小潜艇探索外星海底'],
+].map(([id, art, caption]) => ({ game: entries.get(id), art, caption }));
+const featured = features.map((f) => f.game);
+const leads = [
+  'c1-003',
+  'c2-003',
+  'c6-003',
+  'c1-009',
+  'c1-004',
+  'c3-006',
+  'c1-002',
+  'c3-018',
+  'c1-007',
+  'c1-011',
+  'c1-006',
+  'c2-001',
+  'c4-004',
+].map((id) => entries.get(id));
+const picks = [...new Set([...leads, ...games])];
+const promptsByGame = new Map();
+for (const p of prompts) {
+  const url = norm(p.game_url);
+  if (!url) continue;
+  if (!promptsByGame.has(url)) promptsByGame.set(url, []);
+  promptsByGame.get(url).push(p);
+}
+const linkedPrompts = (g) => promptsByGame.get(norm(g.url)) || [];
+$('#game-total').textContent = games.length;
+$('#prompt-total').textContent = prompts.length;
 let toastTimer;
 function toast(message) {
   ($('dialog[open]') || document.body).append($('#toast'));
@@ -77,7 +112,10 @@ function save(id) {
     toast('本次收藏仅在当前页面有效');
   }
   updateStars();
-  if (tab === 'favorites') render();
+  if (tab === 'favorites') {
+    chips();
+    render();
+  }
 }
 const heart = (g) => `<button class="heart" data-save="${g.id}">${icon('heart')}</button>`;
 // All art and prompt text are generated or stored locally. Only explicit links leave the directory.
@@ -129,16 +167,21 @@ $('#kind').innerHTML = options([...new Set(prompts.map((p) => p.kind))], '全部
 const tags = ['3D', '探索', '模拟', '竞速', '射击', '休闲', '解谜', '动作', 'RPG', '像素'];
 const languages = { zh: '中文', en: '英文', ja: '日文', hu: '匈牙利文' };
 function chips() {
-  const chip = (kind, v, label, selected) =>
-    `<button data-${kind}="${v}" aria-pressed="${v === selected}">${label}</button>`;
+  const chip = (kind, v, label, selected, n) =>
+    `<button data-${kind}="${esc(v)}" aria-pressed="${v === selected}">${esc(label)}${n === undefined ? '' : `<small>${n}</small>`}</button>`;
+  const pool =
+    tab === 'games' ? games : tab === 'prompts' ? prompts : [...saved].map((id) => entries.get(id));
   $('#chips').innerHTML =
-    chip('model', '', '全部模型', model) +
-    models.map((m) => chip('model', m, short(m), model)).join('') +
-    '<span></span>' +
-    (tab === 'games'
-      ? (tag && !tags.includes(tag) ? [tag, ...tags] : tags).map((t) => chip('tag', esc(t), esc(t), esc(tag)))
-      : Object.entries(languages).map(([l, t]) => chip('lang', l, t, lang))
-    ).join('');
+    chip('model', '', '全部模型', model, pool.length) +
+    models.map((m) => chip('model', m, short(m), model, pool.filter((g) => g.model === m).length)).join('');
+  $('#genres').innerHTML =
+    tab === 'games'
+      ? chip('tag', '', '全部类型', tag) +
+        (tag && !tags.includes(tag) ? [tag, ...tags] : tags).map((t) => chip('tag', t, t, tag)).join('')
+      : chip('lang', '', '全部语言', lang) +
+        Object.entries(languages)
+          .map(([l, t]) => chip('lang', l, t, lang))
+          .join('');
 }
 function changeFilter(key, value) {
   if (key === 'model') model = model === value ? '' : value;
@@ -146,6 +189,14 @@ function changeFilter(key, value) {
   if (key === 'lang') lang = lang === value ? '' : value;
   chips();
   render();
+  const active = $(`#library [data-${key}][aria-pressed="true"]`);
+  if (active) {
+    const row = active.parentElement;
+    row.scrollLeft +=
+      active.getBoundingClientRect().left -
+      row.getBoundingClientRect().left -
+      (row.clientWidth - active.offsetWidth) / 2;
+  }
 }
 function setPanel(show) {
   $('#filters').hidden = !show;
@@ -153,8 +204,9 @@ function setPanel(show) {
 }
 function reset() {
   model = tag = lang = '';
+  $('#chips').scrollLeft = $('#genres').scrollLeft = 0;
   $('#search').value = '';
-  $('#available').checked = false;
+  $('#linked').checked = $('#available').checked = false;
   $$('select').forEach((s) => (s.selectedIndex = 0));
   chips();
   render();
@@ -169,22 +221,28 @@ function route() {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  $('#chips').scrollLeft = 0;
+
+  $('#spotlight').hidden = !game;
+  $('.view').hidden = !game;
+  $('#grid').classList.toggle('list', game && $('#list-view').getAttribute('aria-pressed') === 'true');
+  document.body.dataset.tab = tab;
   $('#hero').hidden = !game;
-  $('#section-name').textContent = name;
+  $('#section-name').textContent = game ? '游戏目录' : name;
   $('#section-icon').innerHTML = icon(game ? 'grid' : pr ? 'code' : 'heart');
   $('#search').placeholder = game ? '搜索游戏、作者、标签…' : pr ? '搜索提示词、主题、作者…' : '搜索收藏…';
   $('#note').hidden = game;
   $('#note').textContent = pr
     ? '以下为幻湾按公开主题编写的练习，不是作者原文。模型与作者信息来自参考项目，点击「参考来源」查看原帖。'
     : '仅保存在当前浏览器，清除网站数据会移除收藏。';
-  $('#collection').parentElement.hidden = $('#access').hidden = !game;
+  $('#collection').parentElement.hidden = $('#access').hidden = $('#with-prompts').hidden = !game;
   $('#source-box').hidden = $('#kind-box').hidden = game;
   $('dialog').close();
   setPanel(false);
   reset();
-  slide(0);
-  scrollTo(0, 0);
+  if (game) slide(0);
+  else clearTimeout(timer);
+  if (location.hash === '#catalog') browse();
+  else scrollTo(0, 0);
 }
 function filterList() {
   let arr =
@@ -211,6 +269,7 @@ function filterList() {
       !$('#source').value &&
       !$('#kind').value &&
       (!tag || g.tags.includes(tag)) &&
+      (!$('#linked').checked || linkedPrompts(g).length) &&
       (!$('#available').checked || accessible(g)) &&
       (!$('#collection').value || +$('#collection').value === g.collection)
     );
@@ -220,12 +279,22 @@ function filterList() {
   return arr;
 }
 function gameCard(g) {
-  return `<article class="card game"><button data-open="${g.id}" class="open" aria-label="查看 ${esc(g.title)}">${image(g)}<span class="badge">${icon('spark')}${short(g.model)}</span></button>${heart(g)}<div class="body"><h3><button data-open="${g.id}">${esc(title(g))}</button></h3><p>${esc(description(g))}</p><div class="tags">${g.tags
-    .slice(0, 3)
-    .map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`)
-    .join(
-      '',
-    )}${/下载/.test(g.status) ? `<button class="visit" data-open="${g.id}">下载说明</button>` : external(g.url, accessible(g) ? '前往' : '查看', 'visit')}</div></div></article>`;
+  const linked = linkedPrompts(g).length;
+  const label = /下载/.test(g.status) ? '下载说明' : accessible(g) ? '前往作品' : '查看入口';
+  const action = /下载/.test(g.status)
+    ? `<button class="visit" data-open="${g.id}">${label}</button>`
+    : external(g.url, label, 'visit');
+  return `<article class="card game">
+    <button data-open="${g.id}" class="open" aria-label="查看 ${esc(g.title)}">${image(g)}</button>${heart(g)}
+    <div class="body">
+      <div class="byline"><span>${icon('user')}<span>${esc(g.author || '未标注作者')}</span></span>${linked ? `<button class="practice" data-open="${g.id}">${icon('code')} Prompt · ${linked}</button>` : ''}</div>
+      <h3><button data-open="${g.id}">${esc(title(g))}</button></h3>
+      <p>${esc(g.note || description(g))}</p>
+      <div class="tags">${g.tags
+        .slice(0, 3)
+        .map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`)
+        .join('')}${action}</div>
+    </div></article>`;
 }
 const block = (g) => `<pre class="loaded">${esc(g.text)}</pre>`;
 const copyButton = (g) => `<button data-copy="${g.id}" class="copy">${icon('copy')}复制</button>`;
@@ -254,13 +323,19 @@ function render(append = false) {
   $('#progress').textContent = `已显示 ${Math.min(n, limit)} / ${n}`;
   $('#filter').classList.toggle(
     'selected',
-    !!($('#collection').value || $('#source').value || $('#kind').value || $('#available').checked),
+    !!(
+      $('#collection').value ||
+      $('#source').value ||
+      $('#kind').value ||
+      $('#linked').checked ||
+      $('#available').checked
+    ),
   );
   updateStars();
 }
 function detail(g) {
   const pr = isPrompt(g),
-    linked = pr ? [] : prompts.filter((p) => norm(p.game_url) === norm(g.url));
+    linked = pr ? [] : linkedPrompts(g);
   $('#detail').innerHTML =
     `${pr ? '' : image(g)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · 幻湾练习' : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${pr ? '参考作者：' : ''}${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) + `<p>参考主题：${esc(g.topic)}。上方为独立练习，并非原帖逐字摘录。</p>` : `<p>${esc(g.note)}</p>`}${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${heart(g)}${external(pr ? g.url : g.source, pr ? '参考来源' : '来源')}${pr ? external(g.game_url, '相关游戏') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
   updateStars();
@@ -272,40 +347,78 @@ let current = 0,
   timer;
 function schedule() {
   clearTimeout(timer);
-  if (!paused && tab === 'games' && !document.hidden && !$('dialog').open)
-    timer = setTimeout(() => slide(current + 1), current ? 7500 : 18000);
+  if (
+    !paused &&
+    tab === 'games' &&
+    !document.hidden &&
+    !$('dialog').open &&
+    !$('#spot').matches(':hover, :focus-within')
+  )
+    timer = setTimeout(() => slide(current + 1), 10000);
 }
 function slide(index) {
-  current = (index + featured.length + 1) % (featured.length + 1);
-  const g = featured[current - 1];
-  $('#art').innerHTML = g ? image(g) : '';
-  $('#feature').innerHTML = g
-    ? `<div class="eyebrow">${icon('spark')} 编辑精选 &nbsp; / &nbsp; 0${current}</div><h1>${esc(title(g))}</h1><p>${esc(description(g))} · ${esc(g.author || g.model)}</p><button class="primary" data-open="${g.id}">查看作品 ${icon('right')}</button>`
-    : `<div class="eyebrow"><b></b>HUAN WAN &nbsp; / &nbsp; AI ARCADE</div><h1>探索 <em>AI</em> 游戏世界</h1><p>一条提示词，开启一个新世界。</p><div class="stats">${[
-        ['pad', games.length, '游戏入口'],
-        ['code', prompts.length, '提示词练习'],
-        ['layers', new Set(games.map((g) => g.collection)).size, '精选合集'],
-      ]
-        .map(([i, n, t]) => `<span>${icon(i)}<strong>${n}</strong>${t}</span>`)
-        .join('')}</div>`;
-  $('#dots').innerHTML = Array.from(
-    { length: 5 },
-    (_, i) =>
-      `<button data-slide="${i}" aria-label="第 ${i + 1} 张" aria-pressed="${i === current}"></button>`,
-  ).join('');
-  $('#pause').innerHTML = icon(paused ? 'play' : 'pause');
-  $('#pause').setAttribute('aria-label', paused ? '播放轮播' : '暂停轮播');
+  current = (index + features.length) % features.length;
+  $('#spot').scrollLeft = 0;
+  $('#spot').innerHTML = [0, 1, 2]
+    .map((offset) => {
+      const pos = (current + offset) % features.length;
+      const { game: g, art, caption } = features[pos];
+      return `<article class="pick"><button class="pick-hit" data-open="${g.id}">
+    <img src="./art/${art}.png" alt="">
+    <span class="serial">0${pos + 1} <i></i> ${esc(g.tags[0])}</span>
+    <span class="caption"><strong>${esc(title(g))}</strong>${caption}</span>
+    <span class="enter">${icon('right')}</span></button></article>`;
+    })
+    .join('');
+  $$('#dots button').forEach((b, i) => b.setAttribute('aria-pressed', i === current));
   schedule();
 }
+$('#dots').innerHTML = features
+  .map((f, i) => `<button data-slide="${i}" aria-label="${esc(title(f.game))}"></button>`)
+  .join('');
+function pauseLabel() {
+  $('#pause').innerHTML = icon(paused ? 'play' : 'pause');
+  $('#pause').setAttribute('aria-label', paused ? '播放轮播' : '暂停轮播');
+}
+pauseLabel();
 $('#pause').onclick = () => {
   paused = !paused;
-  slide(current);
+  pauseLabel();
+  schedule();
 };
 $('#next').onclick = () => slide(current + 1);
 $('#prev').onclick = () => slide(current - 1);
 document.addEventListener('visibilitychange', schedule);
-$('#hero').onmouseenter = () => clearTimeout(timer);
-$('#hero').onmouseleave = schedule;
+$('#spot').onmouseenter = () => clearTimeout(timer);
+$('#spot').onmouseleave = schedule;
+$('#spot').addEventListener('focusin', () => clearTimeout(timer));
+$('#spot').addEventListener('focusout', () => requestAnimationFrame(schedule));
+let swipe;
+$('#spot').ontouchstart = (e) => {
+  swipe = e.touches[0];
+};
+$('#spot').ontouchend = (e) => {
+  const end = e.changedTouches[0],
+    dx = swipe.clientX - end.clientX;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(swipe.clientY - end.clientY))
+    slide(current + Math.sign(dx));
+};
+function browse() {
+  $('#library').scrollIntoView();
+}
+$('#browse').onclick = () => {
+  browse();
+  $('#library').focus({ preventScroll: true });
+};
+for (const link of $$('header a[href^="#"]'))
+  link.addEventListener('click', () => {
+    if (location.hash === link.hash) scrollTo(0, 0);
+  });
+for (const button of $$('.view button'))
+  button.onclick = () => {
+    $('#grid').classList.toggle('list', button.id === 'list-view');
+    $$('.view button').forEach((b) => b.setAttribute('aria-pressed', b === button));
+  };
 $('#random').onclick = () => {
   const pool = (tab === 'games' ? results : games).filter(
     (g) => accessible(g) && !/下载|源码|合集|工具|商店|介绍页/.test(g.status),
@@ -322,7 +435,7 @@ $('dialog').onclick = (e) => {
   if (e.target === $('dialog')) $('dialog').close();
 };
 $('#search').oninput = () => render();
-$$('select, #available').forEach((s) => (s.onchange = () => render()));
+$$('select, #available, #linked').forEach((s) => (s.onchange = () => render()));
 $('#reset').onclick = reset;
 $('#empty button').onclick = () => (tab === 'favorites' && !saved.size ? (location.hash = 'games') : reset());
 $('#filter').onclick = () => setPanel($('#filters').hidden);
@@ -340,7 +453,13 @@ document.addEventListener('click', (e) => {
   }
   const d = b.dataset;
   if (d.save) save(d.save);
-  if (d.open) detail(entries.get(d.open));
+  if (d.open) {
+    detail(entries.get(d.open));
+    if (b.classList.contains('practice')) {
+      $('.related').focus();
+      $('#detail h3').scrollIntoView({ block: 'start' });
+    }
+  }
   if (d.copy) copy(entries.get(d.copy));
   if (d.slide !== undefined) slide(+d.slide);
   for (const key of ['model', 'tag', 'lang'])
@@ -358,9 +477,10 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && !$('dialog').open && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') {
     e.preventDefault();
-    $('#search').focus();
+    browse();
+    $('#search').focus({ preventScroll: true });
   }
 });
 window.addEventListener('hashchange', route);
-landscape($('#sky'));
+
 route();

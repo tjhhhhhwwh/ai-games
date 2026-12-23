@@ -3,17 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101823" />
+    <meta name="theme-color" content="#0d1727" />
     <meta
       name="description"
       content="在幻湾游戏厅发现 AI 创作的游戏、场景和工具，查阅原创提示词练习，收藏喜欢的作品。"
     />
     <title>幻湾 Arcade · AI 游戏厅</title>
     <link rel="icon" href="./mark.svg" />
-    <link rel="stylesheet" href="./style.css?v=4" />
-    <script defer src="./catalog.js?v=4"></script>
-    <script defer src="./scenery.js?v=4"></script>
-    <script defer src="./app.js?v=4"></script>
+    <link rel="preload" as="image" href="./art/harbor.png" />
+    <link rel="stylesheet" href="./style.css?v=5" />
+    <link rel="preload" as="image" href="./art/ink.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="./art/rally.png" fetchpriority="low" />
+    <link rel="preload" as="image" href="./art/abyss.png" fetchpriority="low" />
+    <script defer src="./catalog.js?v=5"></script>
+    <script defer src="./scenery.js?v=5"></script>
+    <script defer src="./app.js?v=5"></script>
   </head>
   <body>
     <header>
@@ -39,25 +43,46 @@
         </div>
       </div>
     </header>
-    <main class="wrap">
-      <section id="hero" aria-label="幻湾精选轮播">
-        <canvas id="sky" aria-hidden="true"></canvas>
-        <div id="art"></div>
-        <div class="shade"></div>
-        <div id="feature"></div>
-        <div class="controls">
-          <button id="pause" aria-label="暂停轮播"></button>
-          <div id="dots"></div>
-          <button id="prev" aria-label="上一张"><i data-icon="left"></i></button
-          ><button id="next" aria-label="下一张"><i data-icon="right"></i></button>
+    <main>
+      <section id="hero" aria-labelledby="welcome">
+        <div class="wrap intro">
+          <div class="eyebrow"><span aria-hidden="true"></span> HUAN WAN &nbsp; / &nbsp; AI ARCADE</div>
+          <h1 id="welcome">幻湾 <em>AI</em> <span>游戏厅</span></h1>
+          <p>从一条提示词，走进一个可以玩的世界。</p>
+          <div class="launch">
+            <button class="primary" id="browse">
+              <i data-icon="play"></i>探索游戏 <b id="game-total"></b>
+            </button>
+            <a href="#prompts"><i data-icon="code"></i>Prompt 库 <b id="prompt-total"></b></a>
+          </div>
         </div>
       </section>
-      <section id="library" aria-labelledby="section-name">
+      <section id="spotlight" class="wrap" aria-label="编辑精选">
+        <div class="heading">
+          <h2><span class="star" aria-hidden="true"></span>编辑精选 <small>SPOTLIGHT</small></h2>
+          <div class="controls">
+            <button id="pause" aria-label="暂停轮播"></button>
+            <div id="dots"></div>
+            <button id="prev" aria-label="上一张"><i data-icon="left"></i></button>
+            <button id="next" aria-label="下一张"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div id="spot"></div>
+      </section>
+      <section id="library" tabindex="-1" class="wrap" aria-labelledby="section-name">
         <div class="heading">
           <h2>
             <span id="section-icon"></span><span id="section-name">游戏大厅</span><span id="count"></span>
           </h2>
           <div class="actions">
+            <div class="view" role="group" aria-label="显示方式">
+              <button id="grid-view" aria-label="网格视图" aria-pressed="true">
+                <i data-icon="grid"></i>
+              </button>
+              <button id="list-view" aria-label="列表视图" aria-pressed="false">
+                <i data-icon="list"></i>
+              </button>
+            </div>
             <label class="query"
               ><i data-icon="search"></i
               ><input aria-label="搜索" type="search" id="search" autocomplete="off" /><kbd>/</kbd></label
@@ -76,9 +101,11 @@
           </div>
         </div>
         <div id="chips"></div>
+        <div id="genres"></div>
         <div id="filters" hidden>
           <label>合集<select id="collection" aria-label="合集"></select></label>
           <label id="access"><input type="checkbox" id="available" />仅显示快照可访问的入口</label>
+          <label id="with-prompts"><input type="checkbox" id="linked" />有关联 Prompt</label>
           <label id="source-box">来源<select id="source" aria-label="提示词来源"></select></label>
           <label id="kind-box">类型<select id="kind" aria-label="指令类型"></select></label>
           <button id="reset">重置筛选</button>
