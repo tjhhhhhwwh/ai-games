@@ -45,7 +45,7 @@ ${
 <div class="credit">${escape(g.author || '未标注作者')} · ${g.added} 收录 · ${g.tags.map(escape).join(' / ')} ${local ? link(g.source, '查看代码') : ''}</div>
 ${practices.length ? `<section><h2>配套创作练习 <small>${practices.length}</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p>${practices.map((p) => `<details id="${p.id}"><summary>${escape(p.title)}</summary><pre>${escape(p.text)}</pre><button class="copy">复制练习</button></details>`).join('\n')}</section>` : ''}
 ${related.length ? `<section><h2>${group ? escape(group.title) : '接着探索'}</h2><div class="related-games">${related.map((x) => `<a href="./${x.id}.html">${title(x)} →</a>`).join('')}</div></section>` : ''}
-<footer><a href="../#prompts">Prompt 库</a> · <a href="../CREDITS.txt">数据来源与许可</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>\n`;
+<footer><a href="../#prompts">Prompt 库</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>\n`;
 }
 const check = process.argv.includes('--check');
 const files = new Map();
