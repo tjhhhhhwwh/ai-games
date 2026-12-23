@@ -1,77 +1,37 @@
-name: 幻湾 · 采编与管理
+name: 幻湾 · 站点发布
 on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      command:
-        description: '粘贴管理指令；scan 全量采集，issues 投稿，audit 巡检，deploy 重新发布'
-        required: true
-        type: string
-        default: scan
-  schedule:
-    # UTC · Beijing 00:17 / 08:17 / 16:17; other hours only read submissions.
-    - cron: '17 0,8,16 * * *'
-    - cron: '17 1-7,9-15,17-23 * * *'
-    - cron: '37 19 * * *'
 permissions: {}
 concurrency:
-  group: arcade-${{ (github.event.schedule == '37 19 * * *' || inputs.command == 'audit') && 'audit' || 'publish' }}
+  group: arcade-publish
   cancel-in-progress: false
 jobs:
   prepare:
-    if: >-
-      github.repository == 'tjhhhhhwwh/ai-games' && github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_dispatch' || (github.actor_id == '68472282' && github.triggering_actor == 'tjhhhhhwwh')) &&
-      github.event.schedule != '37 19 * * *' && inputs.command != 'audit'
+    if: github.repository == 'tjhhhhhwwh/ai-games' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     permissions:
-      contents: write
-      issues: read
-    outputs:
-      publish: ${{ steps.save.outputs.publish }}
+      contents: read
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: main
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - name: 规则自检
-        run: node --test tools/test.mjs tools/automation.test.mjs
-      - name: 采集、审核或管理
-        if: github.event_name != 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          OPS_COMMAND: ${{ inputs.command || (github.event.schedule == '17 0,8,16 * * *' && 'scan' || 'issues') }}
-        run: node tools/run.mjs --apply
-      - name: 构建、验证、保存
-        id: save
+          persist-credentials: false
+      - name: 检查并打包静态站点
         run: |
-          node tools/build.mjs
-          node tools/build.mjs --check
-          node --test tools/test.mjs tools/automation.test.mjs
-          git add -- data/games.json data/moderation.json games catalog.js index.html sitemap.xml
-          git diff --cached --check
-          if ! git diff --cached --quiet; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m '幻湾：同步审核结果与发布目录'
-            git push origin HEAD:main
-          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            exit 0
-          fi
-          mkdir _site
-          cp -R art games *.css *.js *.html mark.svg sitemap.xml CREDITS.txt _site/
-          echo 'publish=true' >> "$GITHUB_OUTPUT"
+          set -eu
+          mkdir -p _site/games _site/art
+          cp index.html submit.html harbor-7f3c9a.html mark.svg sitemap.xml CREDITS.txt _site/
+          cp app.js harbor.js catalog.js scenery.js play.js style.css game.css _site/
+          cp art/*.png _site/art/
+          cp games/*.html _site/games/
+          node --check _site/catalog.js
+          test "$(find _site/games -type f | wc -l)" = "$(grep -c '/games/.*\.html' _site/sitemap.xml)"
       - uses: actions/upload-pages-artifact@v4
-        if: steps.save.outputs.publish == 'true'
         with:
           path: _site
   publish:
     needs: prepare
-    if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -83,20 +43,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
-  audit:
-    if: >-
-      github.repository == 'tjhhhhhwwh/ai-games' && github.ref == 'refs/heads/main' &&
-      (github.event.schedule == '37 19 * * *' || (inputs.command == 'audit' && github.actor_id == '68472282' && github.triggering_actor == 'tjhhhhhwwh'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - name: 每日可达性巡检，不因单次失败撤下作品
-        run: node tools/check-links.mjs > "$RUNNER_TEMP/links.json"

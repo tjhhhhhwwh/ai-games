@@ -7,7 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src https://api.github.com; img-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>幻湾 · 内容管理</title>
     <link rel="icon" href="./mark.svg" />
@@ -165,48 +165,41 @@
         }
       }
     </style>
-    <script defer src="./harbor.js"></script>
+    <script defer src="./catalog.js?v=6-c9fdcd864687"></script>
+    <script defer src="./harbor.js?v=9"></script>
   </head>
   <body>
     <main>
-      <header>
-        <strong>幻湾 / ARCADE</strong
-        ><a
-          href="https://github.com/tjhhhhhwwh/ai-games/actions/workflows/arcade.yml"
-          target="_blank"
-          rel="noopener"
-          >运行记录 ↗</a
-        >
-      </header>
-      <h1>内容管理</h1>
-      <p>这里只生成操作指令。登录站长 GitHub 账号，在工作流中确认后才会生效。</p>
-      <nav aria-label="收录状态">
-        <button data-view="online" aria-pressed="true">已上架</button
-        ><button data-view="pending">待审核</button><button data-view="offline">已下线</button
+      <header><strong>幻湾 / ARCADE</strong><a href="./#games">返回大厅</a></header>
+      <h1>作品管理</h1>
+      <p>在这里搜索已上架作品，复制下线指令。审核、恢复和最终确认需要登录站长账号，在私有工作台操作。</p>
+      <nav aria-label="管理工具">
+        <a id="desk" href="https://github.com/tjhhhhhwwh?tab=repositories" target="_blank" rel="noopener"
+          >站长工作台 ↗</a
         ><button id="refresh">刷新</button>
       </nav>
       <input type="search" id="search" placeholder="搜索名称、作者、作品编号或网址" aria-label="搜索作品" />
-      <p id="info" role="status">正在读取最新目录…</p>
+      <p id="info" role="status"></p>
       <section id="rows"></section>
       <button id="more" hidden>显示更多</button>
       <dialog>
         <h2 id="title"></h2>
-        <p id="hint"></p>
+        <p>
+          下线将移除公开详情、推荐和关联练习。复制下方指令，到工作室的 Run workflow 中执行，分支选 main，替换
+          command，勿勾选预演。
+        </p>
         <input id="command" readonly aria-label="管理指令" />
         <div class="actions">
           <button id="copy">复制指令</button
           ><a
+            id="confirm"
             class="primary"
             target="_blank"
             rel="noopener"
-            href="https://github.com/tjhhhhhwwh/ai-games/actions/workflows/arcade.yml"
+            href="https://github.com/tjhhhhhwwh?tab=repositories"
             >前往 GitHub 确认 ↗</a
           >
         </div>
-        <p>
-          点击 Run workflow，选择 main，替换默认的
-          scan，粘贴上面的指令再运行。等待成功后返回刷新。一次只提交一条。
-        </p>
         <button id="close">关闭</button>
       </dialog>
     </main>
