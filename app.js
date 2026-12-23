@@ -111,19 +111,32 @@ document.addEventListener(
 const textCache = new Map(),
   pending = new Map();
 async function fetchFile(file) {
-  for (const host of hosts) {
+  const path = files[file];
+  const sources = [
+    { url: hosts[0] + path, delay: 4500 },
+    { url: hosts[1] + path, delay: 6000 },
+    {
+      url: `https://api.github.com/repos/${repository}/contents/${path}?ref=${version}`,
+      headers: { Accept: 'application/vnd.github.raw+json' },
+      delay: 9500,
+    },
+  ];
+  for (const { url, delay, headers } of sources) {
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), delay);
     try {
-      const r = await fetch(host + files[file], {
-        signal: AbortSignal.timeout(9500),
-        referrerPolicy: 'no-referrer',
-      });
+      const r = await fetch(url, { headers, signal: request.signal, referrerPolicy: 'no-referrer' });
       if (!r.ok) continue;
       const blocks = [...(await r.text()).matchAll(/^```text\r?\n([\s\S]*?)\r?\n```\s*$/gm)];
       const group = prompts.filter((p) => p.file === file);
       if (blocks.length !== group.length) continue;
       group.forEach((p) => textCache.set(p.id, blocks[p.index][1]));
       return;
-    } catch {}
+    } catch {
+      // Network or decoding failure: try the same pinned file on the next host.
+    } finally {
+      clearTimeout(timeout);
+    }
   }
   throw new Error('source unavailable');
 }
