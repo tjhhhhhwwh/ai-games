@@ -38,6 +38,6 @@
 
 ## 本地运行
 
-完整体验请在目录中执行 `python3 -m http.server 8080 --bind 127.0.0.1`。运行 `node --test tests/*.test.mjs` 验证规则、残局和关卡。游戏音效来自已有 CC0 录音，见 `arcade/sfx/CREDITS.txt`。古琴《流水》随棋苑提供，其他录音可在设置中从本机导入，不上传。
+完整体验请在目录中执行 `python3 -m http.server 8080 --bind 127.0.0.1`。运行 `node --test tests/*.test.mjs` 验证规则、残局和关卡。游戏音效来自已有 CC0 录音，见 `arcade/sfx/CREDITS.txt`。增强版与经典棋盘均内置古琴《广陵散》《流水》，开局或首次操作棋盘时播放，可切歌或关闭。自选录音仅在本机使用，不上传。皮卡鱼下载期间先由内置引擎走棋，就绪后从下一手接管。
 
 棋苑和《几猫》按非商业用途提供。棋谱和资讯从站点快照同步。皮卡鱼在本机运行，首次载入可能重载一次，需要 HTTPS 或 localhost；无法启用时自动切换到内置引擎。[引擎源码与许可](./arcade/xiangqi-web/engine/about.html) · [NNUE 使用条件](https://github.com/official-pikafish/Networks)。

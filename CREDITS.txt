@@ -19,4 +19,6 @@ c1-001, c1-002, c1-003, c1-004, c1-005, c1-006, c1-007, c1-009, c1-010, c1-011, 
 
 楚汉棋苑及几猫国产3A大作 V1 来自用户提供的项目，保留原作品权利和第三方许可，不适用目录许可。棋谱和资讯来源见条目。仅供非商业体验。
 棋苑：Pikafish GPL-3.0，pikafish-js 1.0.0 Worker AGPL-3.0-or-later。源码、声明和构建信息见 arcade/xiangqi-web/engine/about.html。W256 权重仅限合法使用，未经许可不得商用：https://github.com/official-pikafish/Networks
-古琴《流水》由 Charlie Huang 演奏（附件原录音，未修改），CC BY 2.5 https://creativecommons.org/licenses/by/2.5/ 。落子和绝杀音效见 arcade/xiangqi-web/sfx/CREDITS.txt。
+古琴《流水》由 Charlie Huang 演奏（附件原录音，未修改），CC BY 2.5 https://creativecommons.org/licenses/by/2.5/ 。
+古琴《广陵散》由管平湖演奏，来自用户提供的象棋工程，原录音未修改。
+落子和绝杀音效见 arcade/xiangqi-web/sfx/CREDITS.txt。

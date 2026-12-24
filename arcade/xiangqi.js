@@ -403,7 +403,65 @@
         }),
     );
   }
+  // 共用设置里的播放器，自选文件和内置古琴不会同时播放。
+  const music = A.music;
+  const tracks = { guangling: ['广陵散', 'GuanglingSan.mp3'], liushui: ['高山流水', 'LiuShui.ogg'] };
+  const pref = (key) => {
+    try { return localStorage.getItem('xiangqi.' + key); } catch { return null; }
+  };
+  const remember = (key, value) => {
+    try { localStorage.setItem('xiangqi.' + key, value); } catch { /* 仅本局生效 */ }
+  };
+  let track = pref('musicTrack') === 'liushui' ? 'liushui' : 'guangling';
+  let autoMusic = pref('musicOnGesture') !== 'false';
+  const volume = Number(pref('musicVolume') ?? 0.45);
+  if (volume >= 0 && volume <= 1) music.volume = volume;
+  music.preload = 'none';
+  const chooseTrack = () => {
+    if (music.src.startsWith('blob:')) URL.revokeObjectURL(music.src);
+    music.src = '../arcade/xiangqi-web/audio/' + tracks[track][1];
+  };
+  chooseTrack();
+  panel.insertAdjacentHTML('afterend', row(btn('bgm', ''), btn('switchBgm', '切换曲目')));
+  function renderMusic() {
+    const label = music.src.startsWith('blob:') ? '本地音乐' : tracks[track][0];
+    $('#bgm').textContent = (music.paused ? '▶ 播放 ' : 'Ⅱ 暂停 ') + label;
+    $('#switchBgm').title = '切换到' + tracks[track === 'guangling' ? 'liushui' : 'guangling'][0];
+  }
+  function playMusic() {
+    music.play().catch((error) => {
+      if (error.name !== 'AbortError') A.toast('音乐未能播放，请点击播放重试');
+    });
+  }
+  function setAutoMusic(enabled) {
+    autoMusic = enabled;
+    remember('musicOnGesture', String(enabled));
+  }
+  function startMusic() {
+    if (autoMusic && music.paused && music.volume) playMusic();
+  }
+  music.onplay = music.onpause = renderMusic;
+  renderMusic();
+  $('#bgm').onclick = () => {
+    setAutoMusic(music.paused);
+    if (!autoMusic) return music.pause();
+    if (!music.volume) music.volume = 0.45;
+    playMusic();
+  };
+  $('#switchBgm').onclick = () => {
+    track = track === 'guangling' ? 'liushui' : 'guangling';
+    remember('musicTrack', track);
+    chooseTrack();
+    renderMusic();
+    startMusic();
+  };
+  A.addSetting(() => {
+    $('#musicSwitch').addEventListener('click', () => setAutoMusic(!music.paused));
+    $('#musicFile').addEventListener('change', () => setAutoMusic(!music.paused));
+  });
+  stage.addEventListener('pointerup', startMusic, true);
   function start(saved = null, archive = false) {
+    if (!archive) startMusic();
     stop();
     game = saved || {
       ...normal(),
@@ -622,8 +680,7 @@
     show();
   }
   function searchWorker() {
-    if (location.protocol !== 'file:') return new Worker('../arcade/search.js?v=20');
-    // Avoid an importScripts request across opaque file origins in unpacked copies.
+    // 复用页面内的规则，在本地 Worker 搜索，首手不再等待额外的网络请求。
     const script = `const X=(${createXiangqi.toString()})(); self.onmessage=({data:{board,side,level}})=>self.postMessage(X.analyze(board,side,level));`;
     const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }));
     try {
@@ -644,7 +701,7 @@
       if (A.paused) held = apply;
       else apply();
     };
-    const fallback = () => done(X.choose(b, side, 1));
+    const fallback = () => done(X.choose(b, side, hint ? Math.max(2, level) : level));
     try {
       worker = searchWorker();
       worker.onmessage = (e) => done(e.data.move);

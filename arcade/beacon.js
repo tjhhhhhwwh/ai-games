@@ -42,7 +42,8 @@
       e = s?.enemy,
       bg = s ? Math.floor(s.step / 3) : 0;
     const mapped = s && s.phase !== 'fight' && !['lost', 'won'].includes(s.phase);
-    stage.style.backgroundImage = `linear-gradient(#030c21ed,transparent 37%,transparent 65%,#020817ec),url(../arcade/sky${bg}.webp)`;
+    A.scene(s?.phase || 'menu');
+    A.arena.style.setProperty('--sky', `url(../arcade/sky${bg}.webp)`);
     let interior = '';
     if (mapped) {
       interior = `<rect x="36" y="42" width="888" height="558" rx="30" fill="#061427b5" stroke="#facc7a5c"/><text x="80" y="113" font-size="38" fill="#ffdfa5">${regions[bg]}　/　${s.step + 1} 层</text>`;
@@ -54,7 +55,7 @@
           if (i < 8)
             for (let l = 0; l < s.map[i + 1].length; l++)
               interior += `<path d="M${x + 22} ${y} L${x + 75} ${i === 7 ? 319 : 235 + l * 168}" stroke="#aacbe97a" stroke-width="2" stroke-dasharray="5 6"/>`;
-          interior += `<g transform="translate(${x} ${y})" fill="${col}" text-anchor="middle"><circle r="29" stroke="${col}" stroke-width="3" fill="#10223c"/><text y="11" font-size="32">${['⚔', '△', '◇', '▣', '?', '✦', '♛'][s.map[i][k]]}</text><text y="66" font-size="25">${Q.kinds[s.map[i][k]]}</text></g>`;
+          interior += `<g ${i === s.step && s.phase === 'map' ? `data-route="${k}" role="button" tabindex="0" aria-label="选择${k ? '下' : '上'}路 · ${Q.kinds[s.map[i][k]]}"` : ''} transform="translate(${x} ${y})" fill="${col}" text-anchor="middle"><circle r="29" stroke="${col}" stroke-width="3" fill="#10223c"/><text y="11" font-size="32">${['⚔', '△', '◇', '▣', '?', '✦', '♛'][s.map[i][k]]}</text><text y="66" font-size="25">${Q.kinds[s.map[i][k]]}</text></g>`;
         }
       }
       interior +=
@@ -70,6 +71,17 @@
           : `<text x="480" y="88" text-anchor="middle" font-size="33" fill="#ffe9b0" letter-spacing="11">漫漫长夜 · 以灯为誓</text><text x="480" y="606" font-size="26" fill="#bbdeed" text-anchor="middle" letter-spacing="8">序章　灰烬渡口</text>`);
     stage.innerHTML = `<svg viewBox="0 0 960 650" role="img" aria-label="${mapped ? '冒险路线' : '灯塔上的对决'}">${interior}</svg>`;
   }
+  // Map nodes and the touch-sized route buttons use the same game action.
+  function chooseRoute(event) {
+    const node = event.target.closest('[data-route]');
+    if (!node || A.paused || s?.phase !== 'map') return;
+    event.preventDefault();
+    $('#route' + node.dataset.route)?.click();
+  }
+  stage.onclick = chooseRoute;
+  stage.onkeydown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') chooseRoute(event);
+  };
   function menu() {
     s = null;
     paint();
@@ -163,8 +175,8 @@
         const atk = Q.intent(s);
         ui =
           `<div class="readout">${enemyName(e)} · ${atk ? '将攻击 ' + atk : '正在蓄力'}　<small>护甲 ${e.armor} · ${s.log}</small></div>` +
-          row(btn('hit0', '挥击 +1'), btn('hit1', '格挡 +2')) +
-          row(btn('hit2', j.skill + ' · 2', '', s.mp < 2), btn('hit3', '灯焰 · 3', 'gold', s.mp < 3)) +
+          row(btn('hit0', '挥击 +1'), btn('hit1', '格挡 +2'),
+              btn('hit2', j.skill + ' · 2', '', s.mp < 2), btn('hit3', '灯焰 · 3', 'gold', s.mp < 3)) +
           `<small>${j.skill}：${j.desc}。灯焰重击并回复 6。</small>`;
         for (let i = 0; i < 4; i++)
           events['hit' + i] = () => {
@@ -251,7 +263,7 @@
         events.again = () => begin(Date.now());
     }
     panel.innerHTML =
-      `<small>${regions[Math.floor(s.step / 3)]}　${s.step + 1}/9　·　生命 ${s.hp}/${s.max}　攻 ${s.atk}　防 ${s.armor}</small>` +
+      `<small class="vitals">${regions[Math.floor(s.step / 3)]}　${s.step + 1}/9　·　生命 ${s.hp}/${s.max}　攻 ${s.atk}　防 ${s.armor}</small>` +
       ui +
       row(btn('bag', `行囊 ${s.bag.length} · ${s.coins} 金`), btn('home', '菜单'));
     bind(events);

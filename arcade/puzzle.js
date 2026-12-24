@@ -78,6 +78,7 @@
   }
   function menu() {
     playing = false;
+    A.scene('menu');
     s = create();
     tip = hover = -1;
     paint();
@@ -252,6 +253,7 @@
   function draw() {
     paint();
     A.save(s);
+    A.scene(s.end ? 'done' : 'play');
     const win = s.end === 'won';
     panel.innerHTML =
       (s.end

@@ -35,6 +35,8 @@
   function menu() {
     cancelAnimationFrame(frame);
     screen = 'menu';
+    A.scene(screen);
+    A.arena.style.setProperty('--sky', `url(../arcade/sky${3 + region % 3}.webp)`);
     input = {};
     trail = [];
     s = W.start(region, mode, ship, region + 813);
@@ -96,15 +98,16 @@
     trail = [];
     input = {};
     screen = 'play';
+    A.scene(screen);
+    A.arena.style.setProperty('--sky', `url(../arcade/sky${3 + region % 3}.webp)`);
     A.save(s);
     panel.innerHTML =
       `<div class="readout" id="flightStatus"></div>` +
       row(btn('up', '按住爬升', 'gold'), btn('dive', '俯冲'), btn('boost', '⚡ 加速')) +
-      '<small>按住画面或空格爬升，松开下降。↓ 俯冲，Shift 加速。蓝环补能，箭头表示气流方向。P 暂停。</small>' +
-      row(btn('stop', '暂停飞行'), btn('home', '保存并返回'));
+      '<small>按住画面或空格爬升，松开下降。蓝环补能，箭头表示气流方向。<span class="keys">↓ 俯冲 · Shift 加速 · P 暂停</span></small>' +
+      btn('home', '保存并返回');
     for (const id of ['up', 'dive', 'boost']) hold($('#' + id), id);
     bind({
-      stop: () => $('#pauseGame').click(),
       home: () => {
         A.save(s);
         menu();
@@ -121,6 +124,7 @@
   }
   function end() {
     screen = 'done';
+    A.scene(screen);
     const won = s.end === 'won',
       eligible = won || mode === 1,
       prev = record();
@@ -200,7 +204,9 @@
     };
     el.onlostpointercapture = el.onpointerup = el.onpointercancel = () => (input[k] = false);
   }
-  hold(canvas, 'up');
+  // 纵屏也可以按住画面两侧和上下留白爬升。
+  hold(stage.parentElement, 'up');
+  stage.parentElement.style.touchAction = 'none';
   const keys = { Space: 'up', ArrowUp: 'up', ArrowDown: 'dive', ShiftLeft: 'boost', ShiftRight: 'boost' };
   addEventListener('keydown', (e) => {
     if (screen !== 'play' || A.paused) return;

@@ -3,9 +3,1492 @@
 <title>楚河弈境 · 经典棋盘 · 幻湾 Arcade</title><meta name="description" content="五档人机、同屏对弈、30 道连将杀。研读古谱和赛事，摆局、打谱、分析变着，收藏自己的棋谱。"><link rel="canonical" href="https://tjhhhhhwwh.github.io/ai-games/games/hw-xiangqi.html">
 <link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="../game.css?v=6">
 <script defer src="../play.js?v=20"></script><link rel="stylesheet" href="../arcade/arena.css?v=21"><link rel="stylesheet" href="../arcade/xiangqi-web/finale.css?v=21">
-<script defer src="../arcade/shell.js?v=21"></script><script defer src="../arcade/rules.js?v=21"></script><script defer src="../arcade/puzzles.js?v=21"></script><script defer src="../arcade/xiangqi-web/finale.js?v=21"></script><script defer src="../arcade/xiangqi.js?v=21"></script></head>
+</head>
 <body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../games/hw-xiangqi.html">← 返回楚汉棋苑</a></div></header>
-<main class="station wide"><section id="arena" class="xiangqi" aria-label="楚河弈境 · 经典棋盘"><div class="stage"></div><div class="console"><div class="meta">幻湾原创 · 站内可玩</div><h1>楚河弈境 · 经典棋盘</h1><p>点选或拖动棋子。金圈表示可吃，青点表示可走。对局中点棋谱可复盘；无棋可走判负，同一局面三次判和。</p><div id="panel"></div></div></section>
+<main class="station wide"><section id="arena" class="xiangqi" aria-label="楚河弈境 · 经典棋盘"><div class="stage"><p role="status">正在准备棋盘…</p></div><div class="console"><div class="meta">幻湾原创 · 站内可玩</div><h1>楚河弈境 · 经典棋盘</h1><p>点选或拖动棋子。金圈表示可吃，青点表示可走。对局中点棋谱可复盘；无棋可走判负，同一局面三次判和。</p><div id="panel"></div></div></section><script>
+'use strict';
+const Arcade = (() => {
+  const $ = (s) => document.querySelector(s),
+    arena = $('#arena'),
+    game = arena.className,
+    stage = $('.stage'),
+    panel = $('#panel'),
+    how = $('.console p').textContent;
+  const escape = (x) =>
+    String(x).replace(
+      /[&<>"']/g,
+      (v) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[v],
+    );
+  const date = new Date(),
+    day = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+  const key = 'hw:v2:' + game,
+    read = (k, f) => {
+      try {
+        return JSON.parse(localStorage.getItem(k)) ?? f;
+      } catch {
+        return f;
+      }
+    };
+  let saved = read(key, {});
+  if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+  const stats = saved.stats && typeof saved.stats === 'object' ? saved.stats : {};
+  let paused = false,
+    handler = () => {},
+    toastTimer;
+  const customSettings = [];
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const btn = (id, text, cls = '', disabled = false) =>
+    `<button id="${id}" class="${cls}" ${disabled ? 'disabled' : ''}>${text}</button>`;
+  const row = (...parts) => `<div class="lineup">${parts.join('')}</div>`;
+  function select(id, values, selected, label) {
+    return `<label class="choice">${label}<select id="${id}" aria-label="${label}">${values.map((x, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
+  }
+  $('.console p').remove();
+  if ($('.console .meta')) $('.console .meta').textContent = '幻湾原创   /   ARCADE  02';
+  $('.console').insertAdjacentHTML(
+    'beforeend',
+    `<div id="tools">${btn('pauseGame', '暂停')}${btn('help', '玩法')}${btn('settings', '设置')}${btn('badges', '成就')}${btn('fs', '全屏')}</div><small id="storage" hidden>无法保存到本机，本局仍可继续。</small>`,
+  );
+  arena.insertAdjacentHTML(
+    'beforeend',
+    '<dialog id="popup"></dialog><div id="notice" hidden role="status"></div>',
+  );
+  if ($('.field')) {
+    const icons = {
+      pauseGame: 'M8 5v14M16 5v14',
+      help: 'M9 9a3 3 0 1 1 5 2l-2 2v1M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+      settings: 'M3 6h7m4 0h7M3 12h12m4 0h2M3 18h2m4 0h12M10 4v4M15 10v4M9 16v4',
+      badges: 'M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3q0 6 5 6m9-6h4q0 6-5 6M12 14v5M7 20h10',
+      fs: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+    };
+    for (const control of $('#tools').children) {
+      const label = control.textContent;
+      control.title = label;
+      control.setAttribute('aria-label', label);
+      control.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[control.id]}"/></svg><span>${label}</span>`;
+    }
+  }
+  const dialog = $('#popup');
+  function save(state = saved.state) {
+    saved = { state, stats };
+    try {
+      localStorage.setItem(key, JSON.stringify(saved));
+    } catch {
+      $('#storage').hidden = false;
+    }
+  }
+  function toast(msg) {
+    const n = $('#notice');
+    n.textContent = msg;
+    n.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (n.hidden = true), 2100);
+  }
+  function award(name) {
+    stats.badges ??= [];
+    if (!stats.badges.includes(name)) {
+      stats.badges.push(name);
+      toast('成就解锁 · ' + name);
+      save();
+    }
+  }
+  // Playback only: locally bundled, recorded one-shots. No network or synthesis.
+  let soundOn = read('hw:effects', true);
+  const clips = {
+    metal: 'metal-clang',
+    heavy: 'punch-hit',
+    bell: 'bell-ding',
+    wood: 'footstep-wood-1',
+    card: 'card-place-1',
+    cloth: 'cloth-1',
+  };
+  const bank = new Map();
+  function sample(key) {
+    if (!bank.has(key)) {
+      const clip = new Audio(`../arcade/sfx/${clips[key]}.wav`);
+      clip.preload = 'auto';
+      bank.set(key, clip);
+    }
+    return bank.get(key);
+  }
+  function effect(key, volume = 0.4, speed = 1) {
+    if (!soundOn || document.hidden) return;
+    const clip = sample(key);
+    clip.volume = volume;
+    clip.preservesPitch = false;
+    clip.playbackRate = speed;
+    clip.currentTime = 0;
+    clip.play().catch(() => {});
+    return clip;
+  }
+  if (game === 'xiangqi') for (const key of ['metal', 'heavy', 'bell', 'wood']) sample(key);
+  function freeze(v) {
+    if (paused === v) return;
+    paused = v;
+    handler(v);
+  }
+  function popup(title, body, close = '返回游戏') {
+    freeze(true);
+    dialog.innerHTML = `<h2>${title}</h2>${body}${btn('dismiss', close, 'gold')}`;
+    if (!dialog.open) dialog.showModal();
+    $('#dismiss').onclick = () => dialog.close();
+  }
+  dialog.onclose = () => {
+    if (!dialog.open) freeze(false);
+  };
+  $('#pauseGame').onclick = () => popup('已暂停', '<p>休息一下，回来接着玩。</p>', '继续');
+  $('#help').onclick = () => popup('玩法指南', `<p>${escape(how)}</p>` + (helpText || ''));
+  let helpText = '';
+  $('#settings').onclick = () => {
+    popup(
+      '游戏设置',
+      row(btn('sfx', '游戏音效'), btn('motion', '减少动效')) +
+        '<p>进度、战绩和图鉴只保存在本浏览器。可选择自己的背景音乐，仅在本页播放。</p><label class="filePicker">选择本地音乐<input type="file" accept="audio/*" id="musicFile"></label>' +
+        row(btn('musicSwitch', music.paused ? '播放音乐' : '暂停音乐', '', !music.src)),
+    );
+    const sfx = $('#sfx');
+    sfx.setAttribute('aria-pressed', soundOn);
+    sfx.onclick = () => {
+      soundOn = !soundOn;
+      sfx.setAttribute('aria-pressed', soundOn);
+      try {
+        localStorage.setItem('hw:effects', JSON.stringify(soundOn));
+      } catch {}
+      if (!soundOn) bank.forEach((clip) => clip.pause());
+    };
+    const motion = $('#motion');
+    motion.setAttribute('aria-pressed', arena.classList.contains('lessMotion'));
+    motion.onclick = () => {
+      let on = arena.classList.toggle('lessMotion');
+      motion.setAttribute('aria-pressed', on);
+      try {
+        localStorage.setItem('hw:motion', JSON.stringify(on));
+      } catch {}
+    };
+    const play = $('#musicSwitch');
+    function toggle() {
+      if (music.paused) music.play().catch(() => toast('请检查音频格式'));
+      else music.pause();
+      play.textContent = music.paused ? '播放音乐' : '暂停音乐';
+    }
+    $('#musicFile').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (music.src.startsWith('blob:')) URL.revokeObjectURL(music.src);
+      music.src = URL.createObjectURL(file);
+      play.disabled = false;
+      toggle();
+    };
+    play.onclick = toggle;
+    for (const add of customSettings) add(dialog, $('#dismiss'));
+  };
+  const music = new Audio();
+  music.loop = true;
+  music.volume = 0.3;
+  arena.classList.toggle('lessMotion', read('hw:motion', reduced));
+  $('#badges').onclick = () =>
+    popup(
+      '我的成就',
+      stats.badges?.length
+        ? stats.badges.map((b) => `<p>✦　${escape(b)}</p>`).join('')
+        : '<p>完成挑战，收集这款游戏的成就。</p>',
+    );
+  const full = () => {
+    const button = $('#fs');
+    const label = document.fullscreenElement || arena.classList.contains('immersive') ? '退出全屏' : '全屏';
+    (button.querySelector('span') || button).textContent = label;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  $('#fs').onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (arena.classList.contains('immersive')) arena.classList.remove('immersive');
+    else
+      try {
+        await arena.requestFullscreen();
+      } catch {
+        arena.classList.add('immersive');
+      }
+    full();
+  };
+  document.addEventListener('fullscreenchange', full);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !paused) $('#pauseGame').click();
+  });
+  function bind(map) {
+    for (let id in map) {
+      let el = $('#' + id);
+      if (el) el[el.tagName === 'SELECT' ? 'onchange' : 'onclick'] = map[id];
+    }
+  }
+  function result(title, text) {
+    return `<div class="result"><strong>${escape(title)}</strong><small>${escape(text)}</small></div>`;
+  }
+  return {
+    $,
+    arena,
+    game,
+    stage,
+    panel,
+    stats,
+    save,
+    get state() {
+      return saved.state;
+    },
+    get paused() {
+      return paused;
+    },
+    scene: (name) => { arena.dataset.scene = name; },
+    onPause: (fn) => (handler = fn),
+    guide: (html) => (helpText = html),
+    day,
+    btn,
+    row,
+    select,
+    bind,
+    result,
+    award,
+    effect,
+    music,
+    get soundOn() {
+      return soundOn;
+    },
+    addSetting: (fn) => customSettings.push(fn),
+    popup,
+    toast,
+    escape,
+    get reduced() {
+      return arena.classList.contains('lessMotion');
+    },
+  };
+})();
+
+</script>
+<script>
+'use strict';
+// Positive pieces are red; square zero is the upper left from red's seat.
+function createXiangqi() {
+  const K = 1,
+    A = 2,
+    E = 3,
+    N = 4,
+    R = 5,
+    C = 6,
+    P = 7;
+  const start = () => {
+    const b = Array(90).fill(0);
+    for (const [i, v] of [R, N, E, A, K, A, E, N, R].entries()) {
+      b[i] = -v;
+      b[81 + i] = v;
+    }
+    for (let i of [19, 25]) {
+      b[i] = -C;
+      b[89 - i] = C;
+    }
+    for (let i = 27; i < 36; i += 2) {
+      b[i] = -P;
+      b[89 - i] = P;
+    }
+    return b;
+  };
+  const side = (y, s) => (s > 0 ? y >= 5 : y <= 4);
+  function targets(b, i) {
+    const s = Math.sign(b[i]),
+      p = Math.abs(b[i]),
+      x = i % 9,
+      y = Math.floor(i / 9),
+      out = [];
+    function add(u, v) {
+      if (u >= 0 && u < 9 && v >= 0 && v < 10 && b[v * 9 + u] * s <= 0) out.push(v * 9 + u);
+    }
+    if (p === P) {
+      add(x, y - s);
+      if (!side(y, s)) {
+        add(x - 1, y);
+        add(x + 1, y);
+      }
+      return out;
+    }
+    for (const [dx, dy] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ]) {
+      let u = x + dx,
+        v = y + dy;
+      if (p === R || p === C || p === K) {
+        let screen = false;
+        for (; u >= 0 && u < 9 && v >= 0 && v < 10; u += dx, v += dy) {
+          const t = b[v * 9 + u];
+          if (p === K) {
+            if (t) {
+              if (t === -s * K) add(u, v);
+              break;
+            }
+            continue;
+          }
+          if (!t) {
+            if (!screen) add(u, v);
+            continue;
+          }
+          if (p === C && !screen) {
+            screen = true;
+            continue;
+          }
+          add(u, v);
+          break;
+        }
+      }
+      if (p === N && !b[(y + dy) * 9 + x + dx])
+        for (let k of [-1, 1]) add(x + 2 * dx + k * dy, y + 2 * dy + k * dx);
+      if (p === A || p === K) {
+        let a = x + dx + (p === A ? dy : 0),
+          d = y + dy - (p === A ? dx : 0);
+        if (a >= 3 && a <= 5 && (s === 1 ? d >= 7 : d <= 2)) add(a, d);
+      }
+      if (p === E) {
+        let a = x + dx + dy,
+          d = y + dy - dx;
+        if (!b[d * 9 + a] && side(2 * d - y, s)) add(2 * a - x, 2 * d - y);
+      }
+    }
+    return out;
+  }
+  function move(b, [i, j]) {
+    let a = b.slice();
+    a[j] = a[i];
+    a[i] = 0;
+    return a;
+  }
+  function check(b, s) {
+    const k = b.indexOf(s * K);
+    if (k === -1) return true;
+    for (let i = 0; i < 90; i++) if (b[i] * s < 0 && targets(b, i).includes(k)) return true;
+    return false;
+  }
+  function legal(b, s, from) {
+    const m = [];
+    for (let i = from ?? 0; i <= (from ?? 89); i++)
+      if (b[i] * s > 0)
+        for (let j of targets(b, i)) {
+          let a = [i, j];
+          if (!check(move(b, a), s)) m.push(a);
+        }
+    return m;
+  }
+  const weight = [0, 20000, 200, 220, 430, 910, 460, 95];
+  function score(b, s) {
+    let n = 0;
+    for (let i = 0; i < 90; i++)
+      if (b[i]) {
+        let p = Math.abs(b[i]),
+          sign = Math.sign(b[i]),
+          advance = sign > 0 ? 9 - Math.floor(i / 9) : Math.floor(i / 9);
+        n +=
+          sign *
+          (weight[p] +
+            (p === P
+              ? advance * 8 + (advance >= 5 ? 90 : 0)
+              : p === N || p === C
+                ? 20 - 4 * Math.abs((i % 9) - 4)
+                : 0));
+      }
+    return n * s;
+  }
+  function valid(b, turn) {
+    if (
+      !Array.isArray(b) ||
+      b.length !== 90 ||
+      !b.every((v) => Number.isInteger(v) && Math.abs(v) <= 7) ||
+      ![1, -1].includes(turn)
+    )
+      return false;
+    for (let s of [1, -1]) {
+      if (!b.includes(s)) return false;
+      let left = [0, 1, 2, 2, 2, 2, 2, 5],
+        files = new Set();
+      for (let i = 0; i < 90; i++)
+        if (b[i] * s > 0) {
+          let p = b[i] * s,
+            n = s > 0 ? 89 - i : i,
+            x = n % 9,
+            y = Math.floor(n / 9);
+          if (--left[p] < 0) return false;
+          if (p === K && (y > 2 || x < 3 || x > 5)) return false;
+          if (p === A && ![3, 5, 13, 21, 23].includes(n)) return false;
+          if (p === E && ![2, 6, 18, 22, 26, 38, 42].includes(n)) return false;
+          if (p === P && y < 5) {
+            if (y < 3 || x % 2 || files.has(x)) return false;
+            files.add(x);
+          }
+        }
+    }
+    return !check(b, -turn);
+  }
+  const glyph = (p) => (p > 0 ? ' 帅仕相马车炮兵' : ' 将士象馬車砲卒')[Math.abs(p)];
+  function notation(b, [i, j]) {
+    const p = b[i],
+      s = Math.sign(p),
+      num = (n) => (s > 0 ? '〇一二三四五六七八九' : '０１２３４５６７８９')[n],
+      file = (x) => num(s > 0 ? 9 - (x % 9) : (x % 9) + 1),
+      d = (Math.floor(i / 9) - Math.floor(j / 9)) * s;
+    let peers = [];
+    for (let k = i % 9; k < 90; k += 9) if (b[k] === p) peers.push(k);
+    if (s < 0) peers.reverse();
+    const at = peers.indexOf(i),
+      first =
+        peers.length === 1
+          ? glyph(p) + file(i)
+          : (at === 0 ? '前' : at === peers.length - 1 ? '后' : peers.length === 3 ? '中' : num(at + 1)) +
+            glyph(p);
+    return (
+      first + (d > 0 ? '进' : d < 0 ? '退' : '平') + (d && i % 9 === j % 9 ? num(Math.abs(d)) : file(j))
+    );
+  }
+  // Iterative deepening: keep the last completed iteration on timeout.
+  function analyze(b, s, level = 2) {
+    const [maxDepth, ms, extra] = [
+      [1, 80, 0],
+      [2, 170, 0],
+      [3, 410, 1],
+      [5, 970, 2],
+      [7, 2050, 4],
+    ][level];
+    const until = performance.now() + ms,
+      stop = {},
+      table = new Map(),
+      win = 1e6;
+    let nodes = 0,
+      answer = { move: legal(b, s)[0], depth: 0 };
+    function visit(a, t, d, alpha, beta, ply) {
+      if ((++nodes & 63) === 0 && performance.now() > until) throw stop;
+      const inCheck = check(a, t),
+        quiet = d <= 0 && !inCheck;
+      if (d <= -extra && !inCheck) return score(a, t);
+      let key = d > 0 ? t + ':' + a.join(',') : null,
+        old = key && table.get(key);
+      if (old && old.depth >= d && old.exact && ply > 0) return old.value;
+      let list = legal(a, t);
+      if (!list.length) return -win + ply;
+      if (d <= -extra) return score(a, t);
+      let val = quiet ? score(a, t) : -Infinity,
+        pick = null,
+        startAlpha = alpha;
+      if (quiet) {
+        if (val >= beta) return val;
+        alpha = Math.max(alpha, val);
+        list = list.filter((m) => a[m[1]]);
+      }
+      const rank = ([i, j]) =>
+        (old && old.pick?.[0] === i && old.pick[1] === j ? 100000 : 0) +
+        weight[Math.abs(a[j])] * 10 -
+        weight[Math.abs(a[i])];
+      list.sort((x, y) => rank(y) - rank(x));
+      for (let m of list) {
+        let v = -visit(move(a, m), -t, d - 1, -beta, -alpha, ply + 1);
+        if (v > val) {
+          val = v;
+          pick = m;
+        }
+        alpha = Math.max(alpha, val);
+        if (alpha >= beta) break;
+      }
+      if (key) table.set(key, { depth: d, value: val, pick, exact: val > startAlpha && val < beta });
+      return val;
+    }
+    for (let depth = 1; depth <= maxDepth; depth++)
+      try {
+        const value = visit(b, s, depth, -Infinity, Infinity, 0);
+        answer = { move: table.get(s + ':' + b.join(','))?.pick || null, value, depth };
+        if (Math.abs(value) > win - 100) break;
+      } catch (e) {
+        if (e !== stop) throw e;
+        break;
+      }
+    return { ...answer, nodes };
+  }
+  const choose = (b, s, l = 1) => analyze(b, s, l).move;
+  return { start, legal, move, check, targets, score, valid, notation, glyph, choose, analyze };
+}
+const Xiangqi = createXiangqi();
+if (typeof module !== 'undefined') module.exports = Xiangqi;
+
+</script>
+<script>
+// Each reply key is a legal defense. Leaf nodes are checkmates.
+const MateBook = [
+{"board":[0,0,0,-1,0,-6,0,0,0,0,0,-4,4,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,-3,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[32,5],"replies":{}}},
+{"board":[0,0,0,0,0,-1,0,0,0,0,0,0,0,5,0,0,0,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[39,3],"replies":{}}},
+{"board":[0,0,0,0,0,-4,0,4,0,0,0,0,-1,0,0,6,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[7,14],"replies":{}}},
+{"board":[0,0,0,0,-1,0,-3,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,5,0,0,0,0,-5,0,-5,0,0,0,0,0,-6,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[23,5],"replies":{}}},
+{"board":[0,0,0,0,0,0,-3,0,0,0,0,0,0,0,-1,0,0,-5,0,0,0,0,0,0,0,0,5,0,0,0,4,0,-6,0,0,0,0,0,0,0,0,0,-5,7,0,0,0,0,0,0,0,0,0,0,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[26,23],"replies":{}}},
+{"board":[0,0,0,-4,0,-1,4,0,0,0,0,0,0,7,-4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,-5,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[43,24],"replies":{}}},
+{"board":[0,0,0,0,4,-6,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,-4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"line":{"m":[4,21],"replies":{}}},
+{"board":[0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,6,0,0,0,0,-5,-2,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,6,0,0,0,0,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[47,48],"replies":{}}},
+{"board":[0,0,6,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,-4,0,-6,0,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"line":{"m":[45,48],"replies":{}}},
+{"board":[0,0,-4,0,0,-1,0,0,0,0,0,4,0,0,0,0,0,4,0,0,0,0,0,7,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"line":{"m":[17,24],"replies":{}}},
+{"board":[0,0,6,0,0,0,0,0,0,0,0,4,0,0,-1,0,0,0,0,0,0,0,0,-2,0,5,0,0,0,0,0,0,0,0,0,0,0,0,-3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[25,16],"replies":{"14,5":{"m":[11,4],"replies":{}}}}},
+{"board":[0,0,0,-1,0,0,0,7,0,0,0,0,0,0,0,0,0,0,-5,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,7,0,0,0,0,-4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"line":{"m":[27,30],"replies":{"18,21":{"m":[30,21],"replies":{}}}}},
+{"board":[0,0,0,0,0,0,0,0,0,0,0,0,-1,0,-6,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-5,0,0,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[42,39],"replies":{"12,13":{"m":[43,40],"replies":{}}}}},
+{"board":[0,0,0,0,0,0,5,0,0,-6,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[38,11],"replies":{"13,22":{"m":[6,24],"replies":{}}}}},
+{"board":[0,0,5,7,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,-6,0,0,-2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[38,21],"replies":{"14,5":{"m":[3,4],"replies":{}}}}},
+{"board":[0,0,0,0,-1,0,-3,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,6,0,0,0,0,-4,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[34,23],"replies":{"4,5":{"m":[39,41],"replies":{}},"4,3":{"m":[16,12],"replies":{}}}}},
+{"board":[-4,0,0,-2,0,-1,0,4,0,0,0,0,0,0,0,0,0,5,0,0,0,0,-3,0,0,0,0,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[7,24],"replies":{"5,4":{"m":[17,8],"replies":{}}}}},
+{"board":[0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,-2,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,-6,0,0,5,0,0,0,0,0,0,0,0,0,-4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[22,21],"replies":{"12,3":{"m":[46,1],"replies":{}}}}},
+{"board":[0,0,0,0,0,0,0,0,0,0,0,-6,-1,0,0,0,0,0,-3,0,0,0,4,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[22,29],"replies":{"11,20":{"m":[32,30],"replies":{}},"12,21":{"m":[32,23],"replies":{}},"12,3":{"m":[32,5],"replies":{}}}}},
+{"board":[0,0,0,0,-1,0,0,0,0,0,0,7,0,0,0,0,6,0,0,0,0,0,7,0,4,0,-3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],"line":{"m":[22,13],"replies":{"4,3":{"m":[11,2],"replies":{}}}}},
+{"board":[0,0,0,0,-1,-2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,7,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,-6,0,0,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[38,40],"replies":{"5,13":{"m":[26,8],"replies":{"51,6":{"m":[8,6],"replies":{}}}}}}},
+{"board":[0,5,0,-4,0,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,-2,0,0,7,0,0,0,0,0,0,0,-6,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[45,9],"replies":{"3,10":{"m":[1,10],"replies":{"12,21":{"m":[9,18],"replies":{}},"12,3":{"m":[9,0],"replies":{}}}},"12,21":{"m":[1,19],"replies":{"3,20":{"m":[19,20],"replies":{}}}}}}},
+{"board":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,7,7,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[32,23],"replies":{"14,23":{"m":[46,50],"replies":{}},"14,5":{"m":[46,1],"replies":{}},"14,13":{"m":[23,22],"replies":{"13,4":{"m":[46,1],"replies":{}},"13,14":{"m":[46,50],"replies":{}}}}}}},
+{"board":[0,-4,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,0,0,0,0,0,0,-3,0,7,0,0,0,4,0,0,0,0,0,0,0,0,0,0,4,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[32,15],"replies":{"4,13":{"m":[18,9],"replies":{"1,12":{"m":[9,12],"replies":{}}}},"4,5":{"m":[18,23],"replies":{}}}}},
+{"board":[0,0,0,0,0,-1,0,0,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,4,0,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[43,7],"replies":{"5,14":{"m":[40,21],"replies":{"14,23":{"m":[7,25],"replies":{}}}}}}},
+{"board":[0,0,0,-2,0,0,0,6,0,0,0,0,0,0,-1,0,0,0,0,0,5,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"line":{"m":[20,11],"replies":{"3,13":{"m":[11,13],"replies":{"14,23":{"m":[7,25],"replies":{}}}},"14,23":{"m":[7,25],"replies":{}}}}},
+{"board":[0,0,0,0,0,0,0,0,0,0,4,0,-1,0,0,-5,0,0,0,0,0,0,0,-2,6,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[10,29],"replies":{"12,3":{"m":[25,7],"replies":{"15,6":{"m":[7,6],"replies":{}}}}}}},
+{"board":[5,0,-6,0,0,-2,0,0,0,0,6,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[37,30],"replies":{"13,22":{"m":[0,18],"replies":{"2,20":{"m":[18,20],"replies":{}}}},"13,4":{"m":[0,2],"replies":{}},"13,12":{"m":[30,11],"replies":{"12,21":{"m":[0,18],"replies":{}},"12,3":{"m":[0,2],"replies":{}}}}}}},
+{"board":[0,0,0,0,0,0,0,0,0,-5,-4,0,-1,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,5,0,0,0,6,0,0,0,0,-3,0,0,0,0,-4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],"line":{"m":[22,13],"replies":{"12,21":{"m":[33,24],"replies":{"42,22":{"m":[24,22],"replies":{}}}},"12,3":{"m":[33,6],"replies":{}}}}},
+{"board":[0,0,0,0,0,0,5,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,0,0,0,-6,0,7,0,0,4,0,-6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],"line":{"m":[39,20],"replies":{"13,22":{"m":[6,24],"replies":{"41,23":{"m":[24,23],"replies":{}}}},"13,14":{"m":[26,33],"replies":{"14,23":{"m":[6,5],"replies":{}}}},"13,12":{"m":[6,3],"replies":{}}}}}
+];
+if(typeof module!=='undefined') module.exports=MateBook;
+
+</script>
+<script>
+'use strict';
+// Top layer only: don't request OS fullscreen or take focus from other apps.
+window.showXiangqiMate = function ({
+  host = document.body,
+  winner,
+  last,
+  count,
+  preview = false,
+  still = matchMedia('(prefers-reduced-motion: reduce)').matches,
+  soundOn,
+  mateVoice,
+  muted,
+  effect,
+  volume = 1,
+  onError,
+}) {
+  if (document.querySelector('#mate[open]')) return;
+  const cues = [],
+    playingClips = [];
+  let exitTimer, playTimer;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'mate';
+  dialog.setAttribute('aria-label', '绝杀');
+  host.append(dialog);
+  dialog.onclose = () => {
+    cues.splice(0).forEach(clearTimeout);
+    playingClips.splice(0).forEach((clip) => clip?.pause());
+    clearTimeout(exitTimer);
+    clearTimeout(playTimer);
+    mateVoice?.pause();
+    dialog.remove();
+  };
+  dialog.className = (winner === '黑' ? 'obsidian ' : '') + (still ? 'still' : '');
+  dialog.innerHTML = `<div class="vortex"></div><div class="shock"></div><div class="cut"></div>
+    <div class="mateArt">
+    <div class="victor"><span>${winner} 方 胜</span></div>
+    <svg viewBox="0 0 740 360" role="img" aria-label="绝杀">
+    <defs><linearGradient id="goldInk" x2="0.2" y2="1"><stop stop-color="#f3ad43"/><stop offset=".3" stop-color="#fff6c7"/><stop offset=".56" stop-color="#ffd061"/><stop offset=".8" stop-color="#ec8626"/><stop offset="1" stop-color="#ffd66e"/></linearGradient>
+    <filter id="paper" x="-10%" width="120%" y="-10%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".076 .19" numOctaves="3" result="grain"/><feDisplacementMap in="SourceGraphic" in2="grain" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+    <g filter="url(#paper)" fill="url(#goldInk)">
+    <g class="firstInk" transform="translate(38 16) skewX(-9)">
+    <path d="M96 17Q108 6 131 34L69 123L114 116L146 72Q166 74 169 95L76 197L147 176Q123 204 47 236L34 212L99 138L49 158L31 139Q71 96 96 17M26 276Q102 245 151 209L118 249L41 299L20 285ZM143 32L99 91L135 34Z"/>
+    <path fill-rule="evenodd" d="M210 13L244 28L224 53L280 36L302 54L248 116L309 96L336 113L310 194L286 213L281 193L190 216L188 251Q184 282 214 281Q283 280 325 249L340 202L348 268Q333 307 220 314Q148 319 155 265L166 141L136 158Q192 86 210 13ZM181 130L223 120L257 66L210 78ZM193 155L191 193L225 182L225 147ZM253 141L250 178L284 169L296 130Z"/>
+    <path d="M177 297Q219 332 322 285Q256 326 193 317M52 314L127 254L111 273Z"/></g>
+    <g class="lastInk" transform="translate(392 16) skewX(-9)">
+    <path d="M72 44Q180 66 280 114L270 143Q182 91 82 63ZM231 10L264 36Q149 127 22 148Q161 77 231 10ZM12 192Q97 166 303 138L325 162Q236 165 29 218ZM154 119Q185 115 195 133L188 283L165 325L97 269L153 278Z"/>
+    <path d="M96 202L123 218Q64 277 1 286Q65 239 96 202M208 188Q278 230 368 250L312 283Q271 274 208 188M220 188L346 237L300 226ZM28 162L119 120L86 142Z"/>
+    </g></g></svg>
+    <div class="finalMove">${preview ? '特 效 预 览' : `第 ${count} 手　 ·　 `}</div></div>
+    <button id="skipMate">跳过 ›</button>`;
+  if (!preview) dialog.querySelector('.finalMove').append(document.createTextNode(last));
+  if (!still) {
+    for (let i = 0; i < 84; i++) {
+      const spark = document.createElement('i'),
+        angle = Math.random() * Math.PI * 2,
+        dist = 18 + Math.random() * 57;
+      spark.style.cssText = `--x:${Math.cos(angle) * dist}vmax;--y:${Math.sin(angle) * dist}vmax;--a:${angle}rad;--t:${0.65 + Math.random() * 1.6}s;--delay:${0.18 + Math.random() * 0.48}s`;
+      dialog.append(spark);
+    }
+  }
+  dialog.showModal();
+  dialog.querySelector('#skipMate').onclick = () => dialog.close();
+  if (soundOn && (!mateVoice || muted)) {
+    // Align the three impacts with the calligraphy and winner seal.
+    for (const [delay, key, volume, speed] of [
+      [200, 'metal', 0.65, 0.77],
+      [480, 'heavy', 0.98, 0.72],
+      [730, 'bell', 0.46, 0.61],
+    ]) {
+      cues.push(
+        setTimeout(() => {
+          if (dialog.open) playingClips.push(effect(key, volume, speed));
+        }, delay),
+      );
+    }
+  } else if (soundOn && mateVoice && !muted) {
+    mateVoice.volume = volume;
+    mateVoice.currentTime = 0;
+    playTimer = setTimeout(
+      () => {
+        if (dialog.open) mateVoice.play().catch(() => onError?.('请检查播报音频或播放权限'));
+      },
+      still ? 0 : 190,
+    );
+  }
+  exitTimer = setTimeout(() => dialog.close(), still ? 2200 : 3550);
+};
+
+</script>
+<script>
+'use strict';
+(() => {
+  const $ = (s) => document.querySelector(s),
+    stage = $('.stage'),
+    panel = $('#panel'),
+    X = Xiangqi;
+  stage.innerHTML = `<div class="table"><canvas class="wood" width="1330" height="1470"></canvas></div><canvas class="fx"></canvas><b class="impact" hidden></b>`;
+  const table = $('.table'),
+    fx = $('.fx'),
+    banner = $('.impact');
+  function wood() {
+    const c = $('.wood').getContext('2d');
+    c.setTransform(1.4, 0, 0, 1.4, 0, 0);
+    const g = c.createLinearGradient(0, 0, 200, 1050);
+    ['#ffe5ae', '#db9554', '#edbc78', '#cd8d53'].forEach((v, i) => g.addColorStop(i / 3, v));
+    c.fillStyle = g;
+    c.fillRect(0, 0, 950, 1050);
+    for (let i = 0; i < 1350; i++) {
+      let x = Math.random() * 950;
+      c.strokeStyle = i % 3 ? '#6d381612' : '#fff6be30';
+      c.lineWidth = 0.5 + Math.random() * 3;
+      c.beginPath();
+      c.moveTo(x, 0);
+      for (let y = 0; y < 1100; y += 15)
+        c.lineTo(x + Math.sin(y / 117 + x / 22) * 4 + Math.sin(y / 23) * 0.65 + Math.random() * 1.8, y);
+      c.stroke();
+    }
+    c.strokeStyle = '#502614';
+    c.lineWidth = 28;
+    c.strokeRect(0, 0, 950, 1050);
+    c.strokeStyle = '#814621';
+    c.lineWidth = 6;
+    c.strokeRect(17, 17, 916, 1016);
+    c.strokeStyle = '#f4c273';
+    c.lineWidth = 2;
+    c.strokeRect(10, 10, 930, 1030);
+    c.strokeStyle = '#754322';
+    c.lineWidth = 3;
+    c.strokeRect(60, 60, 830, 930);
+    function line(a, b, d, e) {
+      c.beginPath();
+      c.moveTo(75 + 100 * a, 75 + 100 * b);
+      c.lineTo(75 + 100 * d, 75 + 100 * e);
+      c.stroke();
+    }
+    for (let x = 0; x <= 8; x++) {
+      line(x, 0, x, 4);
+      line(x, 5, x, 9);
+    }
+    for (let y = 0; y <= 9; y++) line(0, y, 8, y);
+    for (let y of [0, 7]) {
+      line(3, y, 5, y + 2);
+      line(5, y, 3, y + 2);
+    }
+    line(0, 4, 0, 5);
+    line(8, 4, 8, 5);
+    for (let y of [2, 3, 6, 7])
+      for (let x of y === 2 || y === 7 ? [1, 7] : [0, 2, 4, 6, 8])
+        for (let i of [-1, 1])
+          for (let j of [-1, 1])
+            if (x + i >= 0 && x + i <= 8) {
+              line(x + i * 0.075, y + j * 0.075, x + i * 0.22, y + j * 0.075);
+              line(x + i * 0.075, y + j * 0.075, x + i * 0.075, y + j * 0.22);
+            }
+    c.fillStyle = '#643318';
+    c.font = 'bold 56px STKaiti,KaiTi,serif';
+    c.textAlign = 'center';
+    c.fillText('楚　河', 266, 544);
+    c.fillText('漢　界', 684, 544);
+    c.font = '22px serif';
+    for (let i = 0; i < 9; i++) {
+      c.fillText(flipped ? 9 - i : i + 1, 75 + 100 * i, 46);
+      c.fillText('九八七六五四三二一'[flipped ? 8 - i : i], 75 + 100 * i, 1020);
+    }
+  }
+
+  const cells = Array.from({ length: 90 }, (_, i) => {
+    let el = document.createElement('button');
+    el.className = 'sq';
+    el.style.left = (((i % 9) + 0.25) / 9.5) * 100 + '%';
+    el.style.top = ((Math.floor(i / 9) + 0.25) / 10.5) * 100 + '%';
+    el.dataset.square = i;
+    table.append(el);
+    return el;
+  });
+  let mateVoice = null;
+  const voiceKey = 'hw:xiangqi:mate-voice';
+  function setupFinale() {
+    try {
+      const clip = localStorage.getItem(voiceKey);
+      if (/^data:audio\//.test(clip)) mateVoice = new Audio(clip);
+    } catch {}
+    A.addSetting((box, close) => {
+      close.insertAdjacentHTML(
+        'beforebegin',
+        `<div class="voice"><strong>绝杀音效 · 金戈震岳</strong><small id="voiceState">${mateVoice ? '已载入本机录音' : '金属撞击、重击与钟鸣。也可选用自己的录音。'}</small><label class="filePicker">自选录音（可选）<input id="voiceFile" type="file" accept="audio/*"></label>${row(btn('previewMate', '绝杀演示'), ...(mateVoice ? [btn('muteMate', stats.muted ? '启用录音' : '默认音效'), btn('clearVoice', '清除')] : [btn('muteMate', '默认音效', '', true), btn('clearVoice', '清除', '', true)]))}</div>`,
+      );
+      $('#previewMate').onclick = () => celebrate('红', '车五进二', 41, true);
+      $('#muteMate').onclick = (e) => {
+        stats.muted = !stats.muted;
+        e.target.textContent = stats.muted ? '启用录音' : '默认音效';
+        A.save();
+      };
+      $('#clearVoice').onclick = () => {
+        mateVoice?.pause();
+        mateVoice = null;
+        try {
+          localStorage.removeItem(voiceKey);
+        } catch {}
+        $('#voiceState').textContent = '已恢复金戈震岳音效';
+        $('#muteMate').disabled = $('#clearVoice').disabled = true;
+        $('#voiceFile').value = '';
+      };
+      $('#voiceFile').onchange = (e) => {
+        const file = e.target.files[0],
+          status = $('#voiceState');
+        if (!file) return;
+        if (!file.type.startsWith('audio/') || file.size > 1024 * 1024) {
+          status.textContent = '请使用 1 MB 以内的音频';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const clip = new Audio(reader.result);
+          clip.onerror = () => (status.textContent = '无法播放此格式，请换一段录音');
+          clip.onloadedmetadata = () => {
+            if (!status.isConnected) return;
+            clip.onloadedmetadata = null;
+            mateVoice = clip;
+            stats.muted = false;
+            $('#muteMate').textContent = '默认音效';
+            $('#muteMate').disabled = $('#clearVoice').disabled = false;
+            A.save();
+            try {
+              localStorage.setItem(voiceKey, reader.result);
+              status.textContent = '已保存在本机 · 点击演示试听';
+            } catch {
+              status.textContent = '仅本页生效 · 点击演示试听';
+            }
+          };
+        };
+        reader.readAsDataURL(file);
+      };
+    });
+  }
+  function celebrate(winner, last, count, preview = false) {
+    window.showXiangqiMate({ host: A.arena, winner, last, count, preview,
+      still: A.reduced || (!lights && !preview), soundOn: A.soundOn,
+      mateVoice, muted: stats.muted, effect: A.effect, onError: A.toast });
+  }
+  function center(i) {
+    const s = stage.getBoundingClientRect(),
+      p = cells[i].getBoundingClientRect();
+    return [p.left + p.width / 2 - s.left, p.top + p.height * 0.4 - s.top];
+  }
+  function clearFx() {
+    cancelAnimationFrame(raf);
+    fx.width = 0;
+    banner.hidden = true;
+  }
+  function burst(i, j, p) {
+    clearFx();
+    if (!lights) return;
+    const k = Math.abs(p),
+      [x, y] = center(j),
+      [a, d] = center(i),
+      w = stage.clientWidth,
+      h = stage.clientHeight,
+      unit = w / 600;
+    fx.width = w * 2;
+    fx.height = h * 2;
+    fx.style.height = h + 'px';
+    const c = fx.getContext('2d');
+    c.scale(2, 2);
+    const born = performance.now();
+    const color = k === 4 ? '#67edff' : k === 5 ? '#f8fbff' : k === 6 ? '#ff7c1d' : '#ffdb74';
+    banner.textContent = ['', '御驾', '护阵', '象踏', '踏月', '破阵', '隔山炮', '过河斩'][k];
+    banner.hidden = false;
+    banner.style.top = y > h * 0.4 && y < h * 0.6 ? '24%' : '50%';
+    const sparks = Array.from({ length: k === 6 ? 64 : 34 }, () => [
+      Math.random() * 6.283,
+      Math.random() * 104 + 24,
+      1 + Math.random() * 3,
+    ]);
+    function frame(now) {
+      const t = (now - born) / 950;
+      if (t > 1) {
+        clearFx();
+        return;
+      }
+      const u = 1 - (1 - t) ** 3;
+      c.clearRect(0, 0, w, h);
+      banner.style.opacity = Math.min(1, (1 - t) * 3);
+      c.globalAlpha = (1 - t) ** 0.8;
+      c.shadowBlur = 16;
+      c.shadowColor = color;
+      c.strokeStyle = color;
+      c.lineWidth = 4 * unit;
+      c.beginPath();
+      c.moveTo(a, d);
+      if (k === 4) c.quadraticCurveTo(x + 95 * unit, y - 95 * unit, x, y);
+      else c.lineTo(x, y);
+      c.stroke();
+      c.lineWidth = unit * 1.5;
+      c.strokeStyle = '#fffdeb';
+      c.stroke();
+      if (k === 5) {
+        c.lineWidth = 7 * (1 - u) * unit;
+        c.beginPath();
+        c.moveTo(x - 80 * unit, y + 54 * unit);
+        c.lineTo(x + 80 * unit, y - 54 * unit);
+        c.stroke();
+      }
+      for (let n = 0; n < (k === 6 ? 3 : 1); n++) {
+        c.strokeStyle = n === 1 ? color : '#fffcb1';
+        c.lineWidth = (1 - t) * 3.4 * unit;
+        c.beginPath();
+        c.arc(x, y, (19 + u * (51 - n * 13)) * unit, 0, 6.29);
+        c.stroke();
+      }
+      for (let [ang, len, size] of sparks) {
+        let dx = Math.cos(ang) * len * unit,
+          dy = Math.sin(ang) * len * unit;
+        c.lineWidth = size * unit;
+        c.strokeStyle = size > 2.5 ? color : '#fff6ba';
+        c.beginPath();
+        c.moveTo(x + dx * u, y + dy * u + t * t * 45 * unit);
+        c.lineTo(x + dx * (u + 0.12), y + dy * (u + 0.12) + t * t * 45 * unit);
+        c.stroke();
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  const A = Arcade,
+    { row, btn, select, bind, stats } = A,
+    levels = ['新手', '普通', '困难', '专家', '大师'],
+    names = ['人机对弈', '同屏双人', '残局挑战', '自由摆棋'];
+  stats.solved ??= [];
+  stats.history ??= [];
+  let game = null,
+    mode = location.hash === '#puzzles' ? 2 : 0,
+    level = 2,
+    player = 1,
+    problem = 0,
+    flipped = false,
+    sel = null,
+    tip = null,
+    lights = !A.reduced,
+    alerts = false,
+    raf,
+    worker,
+    timer,
+    busy = false,
+    held = null,
+    review = null,
+    editor = null,
+    pen = 5,
+    frozen = null,
+    drag = null;
+  const color = (s) => (s === 1 ? '红' : '黑'),
+    pos = (i) => (flipped ? 89 - i : i),
+    view = () => (review === null ? game : game.frames[review]),
+    bot = () =>
+      game &&
+      !game.end &&
+      review === null &&
+      ((game.mode === 0 && game.side !== game.player) || (game.mode === 2 && game.side < 0));
+  const normal = () => ({ b: X.start(), side: 1 });
+  function stop() {
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = null;
+    busy = false;
+    held = null;
+    sel = tip = null;
+    clearFx();
+  }
+  function flip() {
+    flipped = !flipped;
+    wood();
+    paint();
+  }
+  function style() {
+    table.className = 'table ' + ['', 'jade', 'ink'][stats.skin || 0] + (stats.flat ? ' flat' : '');
+  }
+  function paint() {
+    const { b, side } = editor || view() || normal(),
+      last = review === null ? game?.frames.at(-1)?.m : game.frames[review - 1]?.m,
+      legal = sel === null ? [] : X.legal(b, side, sel).map((m) => m[1]);
+    const risk = alerts && !editor ? new Set(X.legal(b, -side).map((m) => m[1])) : new Set();
+    const check = X.check(b, side);
+    cells.forEach((el, i) => {
+      const k = pos(i),
+        p = b[i];
+      el.style.left = (((k % 9) + 0.25) / 9.5) * 100 + '%';
+      el.style.top = ((Math.floor(k / 9) + 0.25) / 10.5) * 100 + '%';
+      el.className = [
+        'sq',
+        sel === i ? 'chosen' : '',
+        legal.includes(i) ? 'legal' : '',
+        last?.includes(i) ? 'last' : '',
+        check && p === side ? 'danger' : '',
+        tip?.[1] === i ? 'goal' : '',
+        risk.has(i) && p * side > 0 ? 'threat' : '',
+      ].join(' ');
+      el.innerHTML = p ? `<span class="stone ${p > 0 ? 'red' : ''}">${X.glyph(p)}</span>` : '';
+      el.setAttribute(
+        'aria-label',
+        `${(i % 9) + 1}列${1 + Math.floor(i / 9)}行 ${p ? color(p) + X.glyph(p) : '空位'}`,
+      );
+    });
+    style();
+  }
+  function menu() {
+    stop();
+    game = editor = review = null;
+    flipped = false;
+    wood();
+    paint();
+    const saved = A.state;
+    const summary =
+      mode === 2
+        ? `已破 ${stats.solved.length} / 30　·　红方连续将军制胜`
+        : mode === 3
+          ? '自选棋子和先行方，从摆好的局面同屏对弈。'
+          : mode === 1
+            ? '红方先手，可以随时翻转视角。'
+            : '选择棋力和执子方，落子后自动保存。';
+    panel.innerHTML =
+      `<div class="modes">${names.map((n, i) => btn('mode' + i, n, mode === i ? 'gold' : '')).join('')}</div><small>${summary}</small>` +
+      (mode === 0
+        ? select('difficulty', levels, level, '电脑棋力') +
+          row(
+            btn('red', '执红先手', player > 0 ? 'gold' : ''),
+            btn('black', '执黑后手', player < 0 ? 'gold' : ''),
+          )
+        : mode === 2
+          ? select(
+              'problem',
+              MateBook.map(
+                (_, i) =>
+                  `${stats.solved.includes(i) ? '✓ ' : ''}第 ${i + 1} 局 · ${'一二三'[Math.floor(i / 10)]}步杀`,
+              ),
+              problem,
+              '选局',
+            )
+          : '') +
+      btn('start', mode === 3 ? '进入摆棋' : mode === 2 ? '挑战残局' : '开始对弈', 'gold') +
+      (saved?.b && !saved.end
+        ? btn('resume', `继续上局 · ${names[saved.mode]} ${saved.frames.length} 手`)
+        : '') +
+      row(btn('daily', '每日残局'), btn('history', '历史战绩'), btn('skin', '棋盘皮肤'));
+    names.forEach(
+      (_, i) =>
+        ($('#mode' + i).onclick = () => {
+          mode = i;
+          menu();
+        }),
+    );
+    bind({
+      red: () => {
+        player = 1;
+        menu();
+      },
+      black: () => {
+        player = -1;
+        menu();
+      },
+      difficulty: (e) => (level = +e.target.value),
+      problem: (e) => (problem = +e.target.value),
+      start: () => (mode === 3 ? edit() : start()),
+      resume: () => start(saved),
+      skin,
+      history: historyList,
+      daily: () => {
+        mode = 2;
+        problem = A.day % 30;
+        start();
+      },
+    });
+  }
+  function skin() {
+    stats.skin = ((stats.skin || 0) + 1) % 3;
+    style();
+    A.save();
+    A.toast(['沉香木', '青玉', '水墨'][stats.skin]);
+  }
+  function historyList() {
+    A.popup(
+      '最近战绩',
+      stats.history.length
+        ? stats.history
+            .map((h, i) => btn('past' + i, `${names[h.mode]} · ${A.escape(h.end)} · ${h.frames.length} 手`))
+            .join('')
+        : '<p>完成对局后，可在这里回看最近十局。</p>',
+    );
+    stats.history.forEach(
+      (h, i) =>
+        ($('#past' + i).onclick = () => {
+          $('#popup').close();
+          start(structuredClone(h), true);
+        }),
+    );
+  }
+  // 共用设置里的播放器，自选文件和内置古琴不会同时播放。
+  const music = A.music;
+  const tracks = { guangling: ['广陵散', 'GuanglingSan.mp3'], liushui: ['高山流水', 'LiuShui.ogg'] };
+  const pref = (key) => {
+    try { return localStorage.getItem('xiangqi.' + key); } catch { return null; }
+  };
+  const remember = (key, value) => {
+    try { localStorage.setItem('xiangqi.' + key, value); } catch { /* 仅本局生效 */ }
+  };
+  let track = pref('musicTrack') === 'liushui' ? 'liushui' : 'guangling';
+  let autoMusic = pref('musicOnGesture') !== 'false';
+  const volume = Number(pref('musicVolume') ?? 0.45);
+  if (volume >= 0 && volume <= 1) music.volume = volume;
+  music.preload = 'none';
+  const chooseTrack = () => {
+    if (music.src.startsWith('blob:')) URL.revokeObjectURL(music.src);
+    music.src = '../arcade/xiangqi-web/audio/' + tracks[track][1];
+  };
+  chooseTrack();
+  panel.insertAdjacentHTML('afterend', row(btn('bgm', ''), btn('switchBgm', '切换曲目')));
+  function renderMusic() {
+    const label = music.src.startsWith('blob:') ? '本地音乐' : tracks[track][0];
+    $('#bgm').textContent = (music.paused ? '▶ 播放 ' : 'Ⅱ 暂停 ') + label;
+    $('#switchBgm').title = '切换到' + tracks[track === 'guangling' ? 'liushui' : 'guangling'][0];
+  }
+  function playMusic() {
+    music.play().catch((error) => {
+      if (error.name !== 'AbortError') A.toast('音乐未能播放，请点击播放重试');
+    });
+  }
+  function setAutoMusic(enabled) {
+    autoMusic = enabled;
+    remember('musicOnGesture', String(enabled));
+  }
+  function startMusic() {
+    if (autoMusic && music.paused && music.volume) playMusic();
+  }
+  music.onplay = music.onpause = renderMusic;
+  renderMusic();
+  $('#bgm').onclick = () => {
+    setAutoMusic(music.paused);
+    if (!autoMusic) return music.pause();
+    if (!music.volume) music.volume = 0.45;
+    playMusic();
+  };
+  $('#switchBgm').onclick = () => {
+    track = track === 'guangling' ? 'liushui' : 'guangling';
+    remember('musicTrack', track);
+    chooseTrack();
+    renderMusic();
+    startMusic();
+  };
+  A.addSetting(() => {
+    $('#musicSwitch').addEventListener('click', () => setAutoMusic(!music.paused));
+    $('#musicFile').addEventListener('change', () => setAutoMusic(!music.paused));
+  });
+  stage.addEventListener('pointerup', startMusic, true);
+  function start(saved = null, archive = false) {
+    if (!archive) startMusic();
+    stop();
+    game = saved || {
+      ...normal(),
+      mode,
+      player,
+      problem,
+      level,
+      frames: [],
+      end: '',
+      ...(mode === 2
+        ? { b: MateBook[problem].board, node: MateBook[problem].line }
+        : mode === 3
+          ? editor
+          : {}),
+    };
+    ({ mode, player, problem, level } = game);
+    editor = null;
+    review = null;
+    flipped = mode === 0 && player < 0;
+    wood();
+    if (!archive) A.save(game);
+    show();
+    think();
+  }
+  function edit() {
+    editor = { b: Array(90).fill(0), side: 1 };
+    editor.b[4] = -1;
+    editor.b[85] = 1;
+    editor.b[49] = 7;
+    editorPanel();
+  }
+  function editorPanel() {
+    paint();
+    panel.innerHTML =
+      `<small>选好棋子再点棋盘。双方将帅须在九宫，不可照面或先将对手。</small><div class="tools-grid">${[1, -1].flatMap((s) => [1, 2, 3, 4, 5, 6, 7].map((i) => btn('pen' + (s * i + 7), color(s) + X.glyph(s * i), pen === s * i ? 'gold' : ''))).join('')}${btn('erase', '擦除', !pen ? 'gold' : '')}${btn('clear', '清空')}</div>` +
+      row(btn('turn', color(editor.side) + '先行'), btn('layout', '初始阵型')) +
+      row(btn('back', '返回'), btn('playEdit', '开始对弈', 'gold'));
+    for (let i = -7; i <= 7; i++)
+      if (i)
+        $('#pen' + (i + 7)).onclick = () => {
+          pen = i;
+          editorPanel();
+        };
+    bind({
+      erase: () => {
+        pen = 0;
+        editorPanel();
+      },
+      clear: () => {
+        editor.b.fill(0);
+        paint();
+      },
+      turn: () => {
+        editor.side *= -1;
+        editorPanel();
+      },
+      layout: () => {
+        editor.b = X.start();
+        paint();
+      },
+      back: menu,
+      playEdit: () =>
+        X.valid(editor.b, editor.side) && X.legal(editor.b, editor.side).length
+          ? start()
+          : A.toast('局面不合法或无棋可走，请调整棋子或先行方'),
+    });
+  }
+  function show() {
+    paint();
+    const { b, side } = view(),
+      frames = game.frames,
+      n = frames.length,
+      rev = review !== null,
+      diff = X.score(b, 1),
+      last = frames[(review ?? n) - 1];
+    const status = rev
+      ? `复盘 · ${review} / ${n} 手`
+      : bot()
+        ? '电脑思考中…'
+        : `${color(side)}方走棋${X.check(b, side) ? ' · 将军！' : ''}`;
+    panel.innerHTML =
+      (game.end && !rev
+        ? A.result(game.end, `${n} 手 · ${names[mode]}`)
+        : `<div class="readout">${status}　·　${mode === 2 ? '残局 ' + (problem + 1) : mode === 0 ? levels[level] : names[mode]}<small>${tip ? '建议 ' + X.notation(b, tip) + ' · 点亮圈确认' : last ? color(last.side) + '方 ' + last.text : mode === 2 ? '连续将军，找到最短杀法' : '点选或拖动棋子'}${rev ? '' : `　·　${Math.abs(diff) < 65 ? '均势' : (diff > 0 ? '红' : '黑') + '优'}（估值）`}</small><div class="odds"><i style="width:${50 + 45 * Math.tanh(diff / 850)}%"></i></div></div>`) +
+      (n
+        ? `<div class="moves">${frames.map((f, i) => btn('step' + i, `${i + 1}. ${f.text}`, i + 1 === (review ?? n) ? 'gold' : '')).join('')}</div>`
+        : '') +
+      (rev
+        ? row(btn('prev', '上一步', '', !review), btn('next', '下一步'), btn('live', '回到对局')) +
+          btn('branch', '从这里继续 · ' + (mode === 2 ? '同屏双人' : '新分支'), 'gold')
+        : game.end
+          ? row(
+              btn('restart', '再来一局'),
+              mode === 2 ? btn('more', '下一题', 'gold') : '',
+              btn('review', '复盘', '', !n),
+            )
+          : row(
+              btn('undo', '悔棋', '', !n || (mode === 0 && player < 0 && n === 1)),
+              btn('hint', '提示', '', !!bot()),
+              btn('review', '复盘', '', !n),
+              btn('resign', mode === 2 ? '重试' : '认输'),
+            )) +
+      `<div class="tools-grid">${btn('flip', '翻转')}${btn('view', stats.flat ? '立体' : '俯视')}${btn('alerts', alerts ? '关预警' : '受攻提示', alerts ? 'gold' : '')}${btn('effects', lights ? '特效开' : '特效关')}${btn('skin', '换肤')}${btn('home', '菜单')}</div>`;
+    frames.forEach((_, i) => ($('#step' + i).onclick = () => seek(i + 1)));
+    const list = $('.moves');
+    if (list) {
+      const item = list.querySelector('.gold');
+      list.scrollTop = item ? item.offsetTop - list.querySelector('button').offsetTop : 0;
+    }
+    bind({
+      flip,
+      view: () => {
+        stats.flat = !stats.flat;
+        A.save();
+        show();
+      },
+      skin,
+      alerts: () => {
+        alerts = !alerts;
+        show();
+      },
+      effects: () => {
+        lights = !lights;
+        clearFx();
+        show();
+      },
+      home: menu,
+      restart: restart,
+      more: () => {
+        problem = (problem + 1) % 30;
+        start();
+      },
+      review: () => seek(0),
+      prev: () => seek(review - 1),
+      next: () => seek(review + 1),
+      live: () => seek(n),
+      branch: () => {
+        game = {
+          ...game,
+          ...view(),
+          frames: frames.slice(0, review),
+          end: '',
+          mode: mode === 2 ? 1 : mode,
+        };
+        mode = game.mode;
+        review = null;
+        A.save(game);
+        show();
+        think();
+      },
+      undo: () => {
+        stop();
+        do {
+          const f = frames.pop();
+          Object.assign(game, { b: f.b, side: f.side, node: f.node, end: '' });
+        } while (frames.length && bot());
+        A.save(game);
+        show();
+        think();
+      },
+      hint: () => {
+        if (mode === 2) suggest(game.node.m);
+        else search(true);
+      },
+      resign: () => {
+        if (mode === 2) return restart();
+        A.popup('确认认输？', btn('confirm', '认输并结束本局'));
+        $('#confirm').onclick = () => {
+          $('#popup').close();
+          finish(color(mode === 0 ? player : side) + '方认输');
+        };
+      },
+    });
+  }
+  function restart() {
+    if (mode === 3) {
+      editor = game.frames[0] || game;
+      editor = { b: editor.b, side: editor.side };
+    }
+    start();
+  }
+  function seek(i) {
+    stop();
+    review = i >= game.frames.length ? null : Math.max(i, 0);
+    show();
+    think();
+  }
+  function finish(text, mate = false) {
+    stop();
+    game.end = text;
+    if (mode === 2) {
+      if (!stats.solved.includes(problem)) stats.solved.push(problem);
+      A.award('破阵 · 首次解局');
+      if (stats.solved.length === 30) A.award('三十局全破');
+    } else if (mode === 0 && text.startsWith(color(player) + '方胜'))
+      A.award('胜过电脑 · ' + levels[level]);
+    stats.history = [structuredClone(game), ...stats.history].slice(0, 10);
+    A.save(game);
+    show();
+    if (mate) {
+      celebrate(color(-game.side), game.frames.at(-1).text, game.frames.length);
+      return;
+    }
+    if (lights) {
+      banner.hidden = false;
+      banner.style.top = '50%';
+      banner.style.opacity = 1;
+      banner.textContent = text;
+      timer = setTimeout(clearFx, 1400);
+    }
+  }
+  function suggest(m) {
+    if (!m) return;
+    tip = m;
+    sel = m[0];
+    show();
+  }
+  function searchWorker() {
+    // 复用页面内的规则，在本地 Worker 搜索，首手不再等待额外的网络请求。
+    const script = `const X=(${createXiangqi.toString()})(); self.onmessage=({data:{board,side,level}})=>self.postMessage(X.analyze(board,side,level));`;
+    const url = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }));
+    try {
+      return new Worker(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  function search(hint) {
+    if (busy) return;
+    busy = true;
+    const { b, side } = game;
+    const done = (m) => {
+      worker?.terminate();
+      worker = null;
+      busy = false;
+      const apply = () => (hint ? suggest(m) : move(m));
+      if (A.paused) held = apply;
+      else apply();
+    };
+    const fallback = () => done(X.choose(b, side, hint ? Math.max(2, level) : level));
+    try {
+      worker = searchWorker();
+      worker.onmessage = (e) => done(e.data.move);
+      worker.onerror = (e) => {
+        e.preventDefault();
+        fallback();
+      };
+      worker.postMessage({ board: b, side, level: hint ? Math.max(2, level) : level });
+    } catch {
+      fallback();
+    }
+  }
+  function think() {
+    if (!bot() || busy || held) return;
+    if (A.paused) {
+      held = think;
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (A.paused) {
+        held = think;
+        return;
+      }
+      if (mode === 2) {
+        const moves = Object.keys(game.node.replies);
+        move(moves[0].split(',').map(Number));
+      } else search(false);
+    }, 350);
+  }
+  A.onPause((v) => {
+    if (!v && held) {
+      const act = held;
+      held = null;
+      act();
+    }
+  });
+  function move(m) {
+    const { b, side, node, frames } = game,
+      [i, j] = m;
+    if (mode === 2 && side === 1 && String(node.m) !== String(m)) {
+      A.toast('这步不能完成目标连杀，再试试');
+      sel = tip = null;
+      paint();
+      return;
+    }
+    frames.push({ b, side, m, node, text: X.notation(b, m) });
+    if (mode === 2 && side < 0) game.node = node.replies[m];
+    game.b = X.move(b, m);
+    game.side = -side;
+    sel = tip = null;
+    if (!X.legal(game.b, -side).length)
+      return finish(
+        color(side) + '方胜 · ' + (X.check(game.b, -side) ? '绝杀' : '困毙'),
+        X.check(game.b, -side),
+      );
+    if (frames.filter((f) => f.side === -side && String(f.b) === String(game.b)).length >= 2)
+      return finish('三次重复 · 和棋');
+    A.save(game);
+    show();
+    A.effect(b[j] ? 'heavy' : 'wood', 0.48);
+    if (lights && !A.reduced) {
+      const dx = cells[i].offsetLeft - cells[j].offsetLeft,
+        dy = cells[i].offsetTop - cells[j].offsetTop;
+      cells[j].firstChild.animate(
+        [{ transform: `translate3d(${dx}px,${dy}px,3cqw)` }, { transform: 'translateZ(1.25cqw)' }],
+        { duration: 180 },
+      );
+      if (b[j]) burst(i, j, b[i]);
+    }
+    think();
+  }
+  function tap(i) {
+    if (editor) {
+      editor.b[i] = pen;
+      paint();
+      return;
+    }
+    if (!game) {
+      A.toast('请先选择模式并开始对弈');
+      return;
+    }
+    if (game.end || review !== null || busy || bot() || A.paused) return;
+    const { b, side } = game;
+    if (sel !== null && X.legal(b, side, sel).some((m) => m[1] === i)) {
+      move([sel, i]);
+      return;
+    }
+    sel = sel !== i && b[i] * side > 0 ? i : null;
+    tip = null;
+    show();
+  }
+  cells.forEach((el, i) => {
+    el.onclick = (e) => {
+      if (e.detail === 0) tap(i);
+    };
+    el.onpointerdown = (e) => {
+      if (e.button || drag) return;
+      el.setPointerCapture(e.pointerId);
+      drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        i,
+        can: game && !game.end && !busy && !bot() && review === null && game.b[i] * game.side > 0,
+      };
+    };
+    el.onpointermove = (e) => {
+      if (drag?.id !== e.pointerId || !drag.can) return;
+      let x = e.clientX - drag.x,
+        y = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(x, y) < 7) return;
+      if (!drag.moved) {
+        sel = i;
+        paint();
+        drag.moved = true;
+      }
+      el.classList.add('dragging');
+      el.style.transform = `translate(${x}px,${y}px)`;
+    };
+    el.onpointercancel =
+      el.onlostpointercapture =
+      el.onpointerup =
+        (e) => {
+          if (drag?.id !== e.pointerId) return;
+          const d = drag;
+          drag = null;
+          el.style.transform = '';
+          el.classList.remove('dragging');
+          if (e.type !== 'pointerup') return;
+          const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('.sq');
+          if (target && (d.moved || +target.dataset.square === i)) tap(+target.dataset.square);
+        };
+  });
+  setupFinale();
+  A.guide(
+    '<p>受攻提示用红点标出可被吃的棋子；估值按子力和位置计算，不是胜率。点击棋谱可跳到该手。残局只接受目标步数内的连续将军。</p>',
+  );
+  menu();
+})();
+
+</script>
 <div class="credit">楚汉棋苑 × 幻湾 · 2026-12-23 收录 · 棋类 / 策略 / 3D <a class="" href="https://github.com/tjhhhhhwwh/ai-games/blob/main/arcade/xiangqi.js" target="_blank" rel="noopener noreferrer">查看代码 ↗</a></div>
 <section><h2>配套创作练习 <small>1</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-xiangqi-p01"><summary>隔山炮的冲击波</summary><pre>设计中国象棋的吃子演出：落点前 200 毫秒描出弹道，到达时只让被吃的棋子碎裂，金色冲击环扩散半秒。棋盘规则独立计算，动画不修改棋局。验证无炮架和双炮架时都不能吃子，关闭特效和连续悔棋也不留下残影。</pre><button class="copy">复制练习</button></details></section>
 <section><h2>接着探索</h2><div class="related-games"><a href="../games/hw-jimao.html">几猫国产3A大作 →</a><a href="../games/hw-xiangqi.html">楚汉棋苑 · 中国象棋 →</a><a href="../games/hw-beacon.html">雾灯誓约 →</a></div></section>

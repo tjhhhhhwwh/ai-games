@@ -956,3 +956,165 @@ body:has(.immersive) {
   animation: none !important;
   transition: none !important;
 }
+
+/* Single-window games: HUD, scene and command deck share one viewport. */
+.playfield > header { display: none; }
+.playfield .station.wide { width: 100%; margin: 0; }
+.playfield .wide > :not(#arena) { width: min(92%, 1120px); margin-inline: auto !important; }
+.playfield #arena {
+  --sky: url(sky5.webp);
+  --gold: #ffda92;
+  --edge: #a3dbff35;
+  --gap: clamp(6px, 1.1dvh, 12px);
+  isolation: isolate;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  align-content: stretch;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  border: 0;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-radius: 0;
+  background: linear-gradient(#071125de, #08132630 36%, #05112485 68%, #030b19), var(--sky) center/cover;
+  overflow: hidden;
+}
+.playfield #arena.trail {
+  --sky: radial-gradient(circle at 38% 30%, #3c4175, #100e2b 80%);
+  --accent: #d0baff;
+}
+.playfield #arena.pairs { --sky: radial-gradient(ellipse at top, #1290a0, #032644 80%); }
+.playfield #arena.lights { --accent: #ffda92; }
+.playfield #arena .console {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  align-items: center;
+  gap: clamp(8px, 1vw, 18px);
+  padding: 6px clamp(9px, 2vw, 34px);
+  background: linear-gradient(#051121ee, #0a192681);
+  border-bottom: 1px solid var(--edge);
+}
+.playfield #arena h1 {
+  font-size: clamp(16px, 1.6vw, 23px);
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: .14em;
+  white-space: nowrap;
+  margin: 0;
+}
+.playfield .leave {
+  width: 38px; height: 38px; flex: none; font-size: 21px;
+  border: 1px solid var(--edge); border-radius: 50%; background: #0c1f3380;
+}
+.playfield #tools { margin: 0 0 0 auto; padding: 0; gap: 4px; border: 0; }
+.playfield #arena #tools button {
+  color: #e3f2ff; gap: 7px; min-height: 40px; min-width: 40px; padding: 6px 10px;
+}
+.playfield #tools svg { width: 19px; height: 19px; }
+.playfield #notice { top: 10%; }
+.playfield #storage { position: absolute; left: 12px; top: 55px; z-index: 3; }
+.playfield .field { min-height: 0; display: grid; place-items: center; container-type: size; }
+.playfield #arena .field .stage {
+  width: min(100cqw, 100cqh); height: min(100cqw, 100cqh);
+  max-width: none; aspect-ratio: auto; background: none;
+}
+.playfield #arena.beacon .field .stage { width: min(100cqw, 147.69cqh); height: auto; }
+.playfield #arena.glide .field .stage { width: min(100cqw, 142.85cqh); height: auto; }
+.playfield #arena.glide canvas { outline-offset: -2px; border-radius: 12px; }
+.playfield #arena.glide .field { background: #0413294d; backdrop-filter: blur(14px); }
+.playfield #arena .game-grid {
+  width: 94%; gap: 1cqw; font-size: calc(40cqw / var(--n));
+}
+.playfield #arena.trail .game-grid { gap: 0; }
+.playfield #arena.trail .field {
+  background: radial-gradient(circle, #bdcdff8a .7px, transparent 1.5px) 0 0/37px 53px,
+    radial-gradient(circle, #c8a6ff8c .8px, transparent 1.6px) 13px 7px/97px 83px;
+}
+.playfield #arena [data-route] { cursor: pointer; outline: none; }
+.playfield #arena [data-route] circle { fill: #653824; stroke-width: 4px; }
+.playfield #arena [data-route]:is(:hover,:focus-visible) circle { fill: #a46522; stroke: #fff9ce; }
+.playfield #arena .stage text { paint-order: stroke; stroke: #081321aa; stroke-width: 3px; }
+.playfield #panel {
+  display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center;
+  justify-self: center; gap: var(--gap); width: min(100%, 950px);
+  padding: clamp(10px, 1.6dvh, 20px) clamp(10px, 2vw, 26px);
+  border: 1px solid var(--edge); border-bottom: none; border-radius: 22px 22px 0 0;
+  background: linear-gradient(135deg, #10243be8, #071324eb);
+  box-shadow: 0 -12px 60px #04122155, inset 0 1px #ffffff10;
+  backdrop-filter: blur(14px);
+}
+.playfield #arena #panel > * { flex: 1 1 auto; min-width: 0; }
+.playfield #panel .lineup, .playfield #panel .modes {
+  display: flex; flex-wrap: nowrap; align-items: stretch; gap: var(--gap);
+}
+.playfield #panel .modes > * { flex: 1; }
+.playfield #arena #panel button {
+  min-height: 44px; font-size: clamp(14px, 1vw, 17px); padding: 9px 12px;
+  background: linear-gradient(180deg, #264660c2, #132e49c2); border-color: var(--edge);
+}
+.playfield #arena #panel button:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.14); }
+.playfield #arena #panel button.gold, .playfield #arena #panel #hint, .playfield #arena #panel #hit0 {
+  background: linear-gradient(135deg, #fff0c6, #f3bb65); color: #352112; border-color: #ffde9c;
+}
+.playfield #arena #panel :is(.readout, .result, small) {
+  text-align: center; flex-basis: 100%; border: 0; padding: 0; background: none;
+}
+.playfield #arena #panel small { margin: 0; line-height: 1.5; color: #c5d8ed; }
+.playfield #arena #panel .readout { color: var(--gold); line-height: 1.5; font-weight: 650; }
+.playfield #arena #panel .readout small { font-weight: 400; }
+.playfield #arena #panel .choice { padding: 3px 10px; font-size: 14px; }
+.playfield #arena #panel .choice select { margin: 0; height: 34px; }
+.playfield #arena #panel .keys { margin-left: 8px; }
+@media (pointer: coarse) {
+  .playfield #panel .keys { display: none; }
+  .playfield #arena.glide[data-scene='play'] #panel .lineup { flex-basis: 100%; }
+  .playfield #arena.glide[data-scene='play'] #panel .lineup button { min-height: 52px; }
+}
+@media (orientation: portrait) and (min-height: 700px) {
+  .playfield #arena.glide #flightStatus small { display: block; margin: 4px auto; }
+  .playfield #arena.glide[data-scene='play'] #panel { gap: 12px; padding: 18px 14px; }
+  .playfield #arena.glide[data-scene='play'] #panel button { font-size: 16px; }
+  .playfield #arena.glide[data-scene='play'] #panel button#home { font-size: 13px; }
+}
+.playfield #panel .choice select { min-width: 0; max-width: 70%; }
+.playfield #arena #panel .vitals { color: var(--accent); font-weight: bold; }
+.playfield #arena[data-scene='fight'] #panel .lineup:has(#hit0) { flex-basis: 100%; }
+.playfield #arena #panel :is(#up, #dive, #boost) { user-select: none; -webkit-touch-callout: none; }
+.playfield #arena.glide[data-scene='play'] #panel > small { order: 2; }
+.playfield #arena.glide #flightStatus small { display: inline; margin-left: 16px; }
+.playfield #arena #panel #start { flex-grow: 3; }
+.playfield #arena #panel #home { flex-grow: .5; }
+.playfield #arena #panel .lineup:has(#bag) { flex-grow: .4; }
+@media (max-width: 760px), (max-height: 500px) {
+  .playfield #arena #tools button { padding: 4px; min-width: 34px; min-height: 36px; }
+  .playfield #tools span { display: none; }
+  .playfield #tools { gap: 1px; }
+  .playfield .leave { width: 32px; height: 32px; }
+  .playfield #arena h1 { letter-spacing: .04em; }
+  .playfield #arena #panel button { font-size: 13px; padding: 7px 5px; min-height: 40px; }
+  .playfield #arena #panel .choice { font-size: 13px; padding: 4px 8px; gap: 4px; }
+  .playfield #arena #panel small { font-size: 12px; }
+  .playfield #arena #panel .readout { font-size: 14px; }
+  .playfield #arena .console { padding: 4px 8px; gap: 6px; }
+  .playfield #arena #panel { gap: 6px; padding: 10px; }
+  .playfield #arena { --gap: 6px; }
+  .playfield #arena.glide #flightStatus small { margin-left: 6px; }
+  .playfield #arena[data-scene='menu'] #panel > :is(.modes,.lineup:first-child) { flex-basis: 100%; }
+  .playfield #arena #panel > .choice { flex: 1 1 45%; }
+  .playfield #arena #panel :is(#start,#resume) { flex-basis: 42%; }
+  .playfield #arena #panel .lineup:has(#hit0) { display: grid; grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 360px) {
+  .playfield #arena #tools button { min-width: 30px; }
+  .playfield #arena h1 { font-size: 14px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .playfield #arena { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(39vw, 355px); }
+  .playfield #arena .console { grid-column: 1/-1; padding-block: 1px; }
+  .playfield #arena #panel { align-self: center; border-radius: 14px; border: 1px solid var(--edge); max-height: 100%; overflow: auto; }
+  .playfield #arena #panel button { min-height: 34px; padding: 5px 4px; }
+  .playfield #arena #panel .choice { flex-basis: 100%; }
+  .playfield #arena #panel .lineup:has(#up) { flex-basis: 100%; }
+}

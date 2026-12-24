@@ -21,14 +21,20 @@ test('V1 script stays byte-identical with only the site menu added outside it', 
 
 test('chess publishes reviewed media only and preserves classic play and worker isolation', () => {
   const files = readdirSync(root, { recursive: true }).filter((p) => !p.startsWith('.git/'));
+  const roots = files.includes('_site') ? ['', '_site/'] : [''];
+  const mp3 = chess + 'audio/GuanglingSan.mp3';
   assert.deepEqual(
-    files.filter((p) => /private-media|\.mp3$|GuanglingSan/i.test(p)),
-    [],
+    files.filter((p) => /private-media|\.mp3$|GuanglingSan/i.test(p)).sort(),
+    roots.map((prefix) => prefix + mp3).sort(),
   );
-  assert.deepEqual(
-    files.filter((p) => p.startsWith(chess + 'audio/')),
-    [chess + 'audio/LiuShui.ogg'],
-  );
+  for (const prefix of roots) {
+    const audio = prefix + chess + 'audio/';
+    assert.deepEqual(files.filter((p) => p.startsWith(audio)).sort(), [
+      audio + 'GuanglingSan.mp3', audio + 'LiuShui.ogg',
+    ]);
+    assert.equal(sha(read(prefix + mp3)), 'f0e5bd3e7d9a1adc7fb1766c2085e9f9151cdff0005ff6a3e6e7d6e7c7945bca');
+    assert.equal(sha(read(audio + 'LiuShui.ogg')), 'cbb2f11db13811d8e227b47e9c954995449d1e737594bea5be5ffa5812384e5f');
+  }
   assert.deepEqual(
     files.filter((p) => p.startsWith(chess + 'assets/') && !/\.(js|css)$/.test(p)),
     [],
@@ -41,7 +47,7 @@ test('chess publishes reviewed media only and preserves classic play and worker 
     assert.ok(read(chess + name).length);
 });
 
-test('W256, SIMD and the guqin recording match the reviewed originals', () => {
+test('W256 and SIMD match the reviewed originals', () => {
   assert.equal(
     sha(read(chess + 'engine/pikafish-w256.nnue')),
     '316da3939d66edacc730a313a1bdddb0619ad1b8158b1dc5bd8244af335c552b',
@@ -50,8 +56,22 @@ test('W256, SIMD and the guqin recording match the reviewed originals', () => {
     sha(read(chess + 'engine/w256/single-simd/pikafish.wasm')),
     '447f74b6257bf6d148956844044969a74d30a094221391e5cd5304e43a61bc62',
   );
-  assert.equal(
-    sha(read(chess + 'audio/LiuShui.ogg')),
-    'cbb2f11db13811d8e227b47e9c954995449d1e737594bea5be5ffa5812384e5f',
-  );
+});
+
+test('classic board and search start without extra script downloads', () => {
+  const page = read('arcade/xiangqi-classic.html').toString();
+  const scripts = [...page.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g)].map((match) => match[1]);
+  const names = ['shell', 'rules', 'puzzles', 'xiangqi-web/finale', 'xiangqi'];
+  assert.deepEqual(scripts.map(sha), names.map((name) => sha(read(`arcade/${name}.js`))));
+});
+
+test('all five arcade games keep their scene, controls and exit in the game window', () => {
+  for (const id of ['beacon', 'glide', 'lights', 'pairs', 'trail']) {
+    const page = read(`games/hw-${id}.html`).toString();
+    const arena = page.match(/<section id="arena"[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.match(page, /<body class="playfield">/);
+    assert.match(arena, /class="leave" href="\.\.\/#originals"/);
+    assert.match(arena, /class="field"><div class="stage"/);
+    assert.match(arena, /id="panel" role="group"/);
+  }
 });

@@ -36,7 +36,7 @@ const Arcade = (() => {
     return `<label class="choice">${label}<select id="${id}" aria-label="${label}">${values.map((x, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
   }
   $('.console p').remove();
-  $('.console .meta').textContent = '幻湾原创   /   ARCADE  02';
+  if ($('.console .meta')) $('.console .meta').textContent = '幻湾原创   /   ARCADE  02';
   $('.console').insertAdjacentHTML(
     'beforeend',
     `<div id="tools">${btn('pauseGame', '暂停')}${btn('help', '玩法')}${btn('settings', '设置')}${btn('badges', '成就')}${btn('fs', '全屏')}</div><small id="storage" hidden>无法保存到本机，本局仍可继续。</small>`,
@@ -45,6 +45,21 @@ const Arcade = (() => {
     'beforeend',
     '<dialog id="popup"></dialog><div id="notice" hidden role="status"></div>',
   );
+  if ($('.field')) {
+    const icons = {
+      pauseGame: 'M8 5v14M16 5v14',
+      help: 'M9 9a3 3 0 1 1 5 2l-2 2v1M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+      settings: 'M3 6h7m4 0h7M3 12h12m4 0h2M3 18h2m4 0h12M10 4v4M15 10v4M9 16v4',
+      badges: 'M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3q0 6 5 6m9-6h4q0 6-5 6M12 14v5M7 20h10',
+      fs: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+    };
+    for (const control of $('#tools').children) {
+      const label = control.textContent;
+      control.title = label;
+      control.setAttribute('aria-label', label);
+      control.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[control.id]}"/></svg><span>${label}</span>`;
+    }
+  }
   const dialog = $('#popup');
   function save(state = saved.state) {
     saved = { state, stats };
@@ -151,7 +166,7 @@ const Arcade = (() => {
     $('#musicFile').onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      if (music.src) URL.revokeObjectURL(music.src);
+      if (music.src.startsWith('blob:')) URL.revokeObjectURL(music.src);
       music.src = URL.createObjectURL(file);
       play.disabled = false;
       toggle();
@@ -170,9 +185,13 @@ const Arcade = (() => {
         ? stats.badges.map((b) => `<p>✦　${escape(b)}</p>`).join('')
         : '<p>完成挑战，收集这款游戏的成就。</p>',
     );
-  const full = () =>
-    ($('#fs').textContent =
-      document.fullscreenElement || arena.classList.contains('immersive') ? '退出' : '全屏');
+  const full = () => {
+    const button = $('#fs');
+    const label = document.fullscreenElement || arena.classList.contains('immersive') ? '退出全屏' : '全屏';
+    (button.querySelector('span') || button).textContent = label;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
   $('#fs').onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     else if (arena.classList.contains('immersive')) arena.classList.remove('immersive');
@@ -211,6 +230,7 @@ const Arcade = (() => {
     get paused() {
       return paused;
     },
+    scene: (name) => { arena.dataset.scene = name; },
     onPause: (fn) => (handler = fn),
     guide: (html) => (helpText = html),
     day,
@@ -221,6 +241,7 @@ const Arcade = (() => {
     result,
     award,
     effect,
+    music,
     get soundOn() {
       return soundOn;
     },
