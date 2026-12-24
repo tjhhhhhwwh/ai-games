@@ -2,7 +2,8 @@
 const artLabel = (g) => (g.preview ? '作品预览' : '主题海报');
 const gallery = new Map();
 function poster(g) {
-  if (g.preview) return `./art/preview/${g.id}.webp${g.engine?'?v=20':''}`;
+  if (g.launch) return `./arcade/posters/${g.id}.svg`;
+  if (g.preview) return `./art/preview/${g.id}.webp${g.engine?'?v=21':''}`;
   return titlePoster(g);
 }
 function titlePoster(g) {

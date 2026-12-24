@@ -5,11 +5,15 @@
 
 **从一条提示词，走进一个可以玩的世界。**
 
-[进入游戏大厅](https://tjhhhhhwwh.github.io/ai-games/#games) · [试玩幻湾原创](https://tjhhhhhwwh.github.io/ai-games/#originals) · [逛逛 Prompt 库](https://tjhhhhhwwh.github.io/ai-games/#prompts)
+[进入游戏大厅](https://tjhhhhhwwh.github.io/ai-games/#games) · [站内可玩](https://tjhhhhhwwh.github.io/ai-games/#originals) · [逛逛 Prompt 库](https://tjhhhhhwwh.github.io/ai-games/#prompts)
 
 </div>
 
 幻湾是一间可以边玩边学的 AI 游戏厅。你可以按题材寻找独立创作者的作品，也可以打开一款幻湾原创，玩上几分钟，再跟着配套练习试着做出自己的版本。
+
+## [新游特辑](https://tjhhhhhwwh.github.io/ai-games/#premiere)
+
+[海克斯大乱斗 · 5v5 同人版](https://tjhhhhhwwh.github.io/ai-games/games/guest-hex.html) 和 [运输船](https://tjhhhhhwwh.github.io/ai-games/games/guest-ship.html) 由第三方网页提供，在点击「开始游戏」后联网加载，推荐使用键鼠。飞车和鹈鹕骑行提供原站链接及备用入口。每款作品的详情页均附项目来源。
 
 ## 第一局，想玩什么？
 

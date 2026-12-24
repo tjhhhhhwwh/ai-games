@@ -4,7 +4,7 @@
 <link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="../game.css?v=6">
 <script defer src="../play.js?v=20"></script><link rel="stylesheet" href="../arcade/arena.css?v=20">
 <script defer src="../arcade/shell.js?v=20"></script><script defer src="../arcade/boards.js?v=20"></script><script defer src="../arcade/puzzle.js?v=20"></script></head>
-<body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../#originals">← 返回原创专区</a></div></header>
+<body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../#originals">← 返回站内专区</a></div></header>
 <main class="station wide"><section id="arena" class="lights" aria-label="潮汐灯阵"><div class="stage"></div><div class="console"><div class="meta">幻湾原创 · 站内可玩</div><h1>潮汐灯阵</h1><p>点击灯芯翻转亮暗，在步数耗尽前点亮所有灯。悬停预览联动范围；提示会标记下一步。</p><div id="panel"></div></div></section>
 <div class="credit">幻湾 Arcade · 2026-12-23 收录 · 解谜 / 逻辑 / 休闲 <a class="" href="https://github.com/tjhhhhhwwh/ai-games/blob/main/arcade/puzzle.js" target="_blank" rel="noopener noreferrer">查看代码 ↗</a></div>
 <section><h2>配套创作练习 <small>3</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-p-001"><summary>潮汐灯阵 · 让灯光联动</summary><pre>用 HTML 按钮搭一个 3×3 的码头灯阵，状态存成布尔数组。点击一格时翻转自己与正交邻居，先判断行列边界，再转回一维下标。用星形与空心圈区分明暗。验收：点左上角只改变三格；连续点两次，灯阵应完全复原。</pre><button class="copy">复制练习</button></details>

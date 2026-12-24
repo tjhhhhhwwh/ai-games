@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
+<defs><radialGradient id="sky"><stop stop-color="#68fff6"/><stop offset=".5" stop-color="#246d89"/><stop offset="1" stop-color="#151c44"/></radialGradient>
+<linearGradient id="metal" x2=".2" y2="1"><stop stop-color="#ffe2a4"/><stop offset=".49" stop-color="#b47044"/><stop offset="1" stop-color="#fbd186"/></linearGradient>
+<path id="hex" d="M0-148 129-74V74L0 148-129 74V-74Z"/><pattern id="hive" patternUnits="userSpaceOnUse" width="129" height="222"><g fill="none" stroke="#5e91d4" stroke-width="2"><use href="#hex" transform="scale(.5)"/><use href="#hex" transform="translate(129 0) scale(.5)"/><use href="#hex" transform="translate(64.5 111) scale(.5)"/><use href="#hex" transform="translate(0 222) scale(.5)"/><use href="#hex" transform="translate(129 222) scale(.5)"/></g></pattern></defs>
+<path fill="url(#sky)" d="M0 0h800v400H0z"/><path fill="url(#hive)" opacity=".5" d="M0 0h800v400H0z"/>
+<g transform="translate(400 200)"><circle r="171" fill="none" stroke="#e2ae73" stroke-width="2" stroke-dasharray="6 10"/><use href="#hex" fill="#16214f" stroke="url(#metal)" stroke-width="14"/><use href="#hex" transform="scale(.84)" fill="url(#sky)" stroke="#ffd396" stroke-width="3"/>
+<path fill="#eaab62" d="M-97-50-346-86-235-28-111-4zM97-50 346-86 235-28 111-4zM-119 8-227-8-159 36-105 40zM119 8 227-8 159 36 105 40z"/>
+<path fill="#fffadd" d="M-72-12 0-101 72-12 0 108z"/><path fill="#55eae4" d="M-66-13 0-92 0 94z"/><path fill="#0b7da9" d="M-66-13 0 20 66-13 0 95z"/><path fill="#18b6ce" d="M0-92 66-13 0 20z"/></g></svg>

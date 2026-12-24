@@ -221,7 +221,7 @@ function reset() {
 }
 function selectedGames() {
   if (shelf.genre) return picks.filter((g) => g.tags.includes(shelf.genre));
-  if (shelf.id === 'originals') return games.filter((g) => g.engine);
+  if (shelf.id === 'originals') return games.filter((g) => g.engine || g.launch === 'frame');
   if (shelf.id === 'recent') return [...games].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 24);
   if (shelf.games) return shelf.games.map((id) => entries.get(id));
   return picks;
@@ -237,7 +237,7 @@ function route() {
     ? home
       ? '游戏大厅'
       : originals
-        ? '幻湾原创'
+        ? '站内可玩'
         : shelf.title
     : pr
       ? 'Prompt 库'
@@ -268,7 +268,7 @@ function route() {
   $('#search').placeholder = game ? '搜索游戏、作者、标签…' : pr ? '搜索提示词、主题、作者…' : '搜索收藏…';
   $('#note').hidden = game && !originals && shelf.id !== 'recent';
   $('#note').textContent = originals
-    ? '手机和电脑都能直接玩。打开游戏页，向下翻可查看配套中文创作练习。'
+    ? '精选站内游戏和投稿作品。标有「联网运行」的游戏由原站提供，其他游戏直接在本站运行。'
     : game
       ? '按收录日期选出最近 24 个入口，不代表作品发布日期。'
       : pr
@@ -335,16 +335,20 @@ function filterList() {
   if ($('#order').value === 'new') arr.sort((a, b) => b.added.localeCompare(a.added));
   return arr;
 }
+function guestLink(g, cls) {
+  if (g.launch === 'external') return external(g.url, '原站玩', cls);
+  return playLink(g, cls);
+}
 function gameCard(g) {
   const linked = linkedPrompts(g).length;
   const label = /下载/.test(g.status) ? '下载说明' : '前往作品';
-  const action = g.engine
-    ? playLink(g, 'visit')
+  const action = g.engine || g.launch
+    ? guestLink(g, 'visit')
     : /下载/.test(g.status)
       ? `<button class="visit" data-open="${g.id}">${label}</button>`
       : external(g.url, label, 'visit');
   return `<article class="card game">
-    <button data-open="${g.id}" class="open" aria-label="查看 ${esc(g.title)}">${image(g)}${g.engine ? `<span class="inhouse">${icon('play')} 站内可玩</span>` : ''}</button>${heart(g)}
+    <button data-open="${g.id}" class="open" aria-label="查看 ${esc(g.title)}">${image(g)}${g.engine || g.launch ? `<span class="inhouse">${g.engine ? icon('play') + ' 站内可玩' : esc(g.status.split(' · ')[0])}</span>` : ''}</button>${heart(g)}
     <div class="body">
       <div class="byline"><span>${icon('user')}<span>${esc(g.author || '未标注作者')}</span></span>${linked ? `<button class="practice" data-open="${g.id}">${icon('code')} Prompt · ${linked}</button>` : ''}</div>
       <h3>${internal(g.id, esc(title(g)))}</h3>
@@ -394,7 +398,7 @@ function detail(g) {
   const pr = isPrompt(g),
     linked = pr ? [] : linkedPrompts(g);
   $('#detail').innerHTML =
-    `${pr ? '' : image(g)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · 幻湾练习' : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${pr && !original(g) ? '参考作者：' : ''}${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) + `<p>参考主题：${esc(g.topic)}。上方为独立练习，并非原帖逐字摘录。</p>` : `<p>${esc(g.note)}</p>`}${g.evidence ? `<p>制作说明：${esc(g.evidence)}</p>` : ''}${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : g.engine ? playLink(g, 'primary') : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${heart(g)}${pr ? promptLink(g) : external(g.source, g.engine ? '查看代码' : '来源')}${pr ? (!original(g) && g.gameId ? internal(g.gameId, '关联作品') : '') : !g.engine ? internal(g.id, '详情页') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
+    `${pr ? '' : image(g)}<div class="content"><div class="meta">${esc(g.model)} · ${pr ? languages[g.language] + ' · 幻湾练习' : '合集 ' + g.collection}</div><h2 id="detail-title">${esc(g.title)}</h2><p>${pr && !original(g) ? '参考作者：' : ''}${esc(g.author || '未标注作者')} · ${g.added} 收录</p>${pr ? block(g) + `<p>参考主题：${esc(g.topic)}。上方为独立练习，并非原帖逐字摘录。</p>` : `<p>${esc(g.note)}</p>`}${g.evidence ? `<p>制作说明：${esc(g.evidence)}</p>` : ''}${pr ? '' : `<p>收录时状态：${esc(g.status)}</p>`}<div class="row">${pr ? copyButton(g) : g.engine || g.launch ? guestLink(g, 'primary') : external(g.url, /下载/.test(g.status) ? '前往下载来源' : '前往作品', 'primary')}${g.alternate ? external(g.alternate, '备用入口') : ''}${heart(g)}${pr ? promptLink(g) : external(g.source, g.engine ? '查看代码' : '来源')}${pr ? (!original(g) && g.gameId ? internal(g.gameId, '关联作品') : '') : !g.engine && (!g.launch || g.launch === 'external') ? internal(g.id, '详情页') : ''}</div>${linked.length ? `<h3>相关 Prompt · ${linked.length}</h3>` + linked.map((p) => `<button class="related" data-open="${p.id}">${esc(p.title)} ${icon('right')}</button>`).join('') : ''}</div>`;
   updateStars();
   if (!$('dialog').open) $('dialog').showModal();
   $('dialog').scrollTop = 0;
