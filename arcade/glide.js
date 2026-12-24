@@ -1,287 +1,353 @@
 'use strict';
 (() => {
-  const stage = document.querySelector('.stage'),
-    panel = document.querySelector('#panel');
-  stage.innerHTML = '<canvas width="900" height="650" tabindex="0" aria-label="按住爬升，松开俯冲"></canvas>';
+  const W = Wind,
+    A = Arcade,
+    { btn, row, select, bind, $, stage, panel, stats } = A,
+    modes = ['生涯航线', '无尽飞行', '限时竞速'];
+  stage.innerHTML =
+    '<canvas width="1350" height="945" tabindex="0" aria-label="点击并按住爬升，松开俯冲"></canvas>';
   const canvas = stage.firstChild,
-    c = canvas.getContext('2d');
-  canvas.style.touchAction = 'none';
-  const sky = document.createElement('canvas');
-  sky.width = 1300;
-  sky.height = 650;
-  paintWorld(sky, '山谷', 'evening-glider');
-  panel.innerHTML =
-    '<div class="readout" role="status"></div><div class="lineup"><button id="fly" class="gold">开始飞行</button><button id="retry">重新起飞</button></div><small>穿环 +100，每次连续命中再加 20。环外、石柱之间可安全通过，撞柱失去一格机体。切换页面会暂停。</small>';
-  const fly = panel.querySelector('#fly');
-  let state,
-    y,
-    v,
-    press,
-    gates,
-    n,
-    combo,
-    points,
-    lives,
-    best = 0,
-    dist,
-    prev,
-    trail,
-    flash,
-    frame;
-  try {
-    best = +localStorage.getItem('hw-glide') || 0;
-  } catch {}
-  function reset() {
-    cancelAnimationFrame(frame);
-    state = 'ready';
-    press = false;
-    dist = points = n = combo = v = flash = 0;
-    y = 325;
-    lives = 3;
-    trail = [];
-    let cy = y;
-    gates = Array.from({ length: 20 }, (_, i) => {
-      cy = Math.min(486, Math.max(162, cy + (i ? Math.sin(i * 1.66) * 118 : 0)));
-      return { x: 750 + i * 425, y: cy, gap: 152 - i * 2.3 };
+    c = canvas.getContext('2d'),
+    skies = [3, 4, 5].map((i) => {
+      let img = new Image();
+      img.onload = () => paint();
+      img.src = `../arcade/sky${i}.webp`;
+      return img;
     });
-    update();
+  c.scale(1.5, 1.5);
+  canvas.style.touchAction = 'none';
+  let region = 0,
+    mode = 0,
+    ship = 0,
+    s,
+    screen = 'menu',
+    frame,
+    last,
+    acc = 0,
+    input = {},
+    trail = [],
+    ghost = true;
+  stats.records ??= {};
+  stats.medals ??= [];
+  const key = () => `${region}-${mode}-${ship}-${s.daily || 0}`,
+    record = () => stats.records[key()],
+    time = () => s.tick / 60;
+  function menu() {
+    cancelAnimationFrame(frame);
+    screen = 'menu';
+    input = {};
+    trail = [];
+    s = W.start(region, mode, ship, region + 813);
     paint();
+    const craft = W.ships[ship];
+    panel.innerHTML =
+      row(...modes.map((n, i) => btn('mode' + i, n.slice(0, 2), i === mode ? 'gold' : ''))) +
+      select(
+        'region',
+        W.regions.map((r, i) => (stats.medals.includes(i) ? '★ ' : '') + r),
+        region,
+        '空域',
+      ) +
+      select(
+        'ship',
+        W.ships.map((v) => v.name),
+        ship,
+        '机库',
+      ) +
+      `<div class="readout">耐久 ${craft.hp}　巡航 ${craft.speed}　机动 ${['均衡', '灵敏', '沉稳'][ship]}<small>${mode === 1 ? '无尽加速，直到机体损毁' : `${s.target} 道航门 · ` + (mode === 2 ? `限时 ${(s.target * 1.39 + 0.5).toFixed(1)} 秒` : `点亮航线 ${stats.medals.length} / 6`)}　·　最佳 ${record() ? (mode === 2 ? record().time.toFixed(2) + 's' : record().score + ' 分') : '—'}</small></div>` +
+      btn('start', '开始飞行', 'gold') +
+      (A.state && !A.state.end
+        ? btn('resume', `继续 · ${W.regions[A.state.region]} / ${A.state.n} 门`)
+        : '') +
+      row(btn('daily', '每日航线'), btn('ghost', ghost ? '航迹开' : '航迹关'));
+    modes.forEach(
+      (_, i) =>
+        ($('#mode' + i).onclick = () => {
+          mode = i;
+          menu();
+        }),
+    );
+    bind({
+      region: (e) => {
+        region = +e.target.value;
+        menu();
+      },
+      ship: (e) => {
+        ship = +e.target.value;
+        menu();
+      },
+      start: () => launch(),
+      daily: () => {
+        region = A.day % 6;
+        mode = 2;
+        launch(null, A.day);
+      },
+      resume: () => launch(A.state),
+      ghost: () => {
+        ghost = !ghost;
+        menu();
+      },
+    });
   }
-  function update() {
-    panel.querySelector('.readout').innerHTML =
-      `航门 ${n} / 20　·　连击 × ${combo}<small>本局 ${points}　个人最佳 ${best}</small>`;
-    fly.textContent = { ready: '开始飞行', play: '暂停', pause: '继续', won: '再飞一次', lost: '再飞一次' }[
-      state
-    ];
+  function launch(state, daily = 0) {
+    s = state || W.start(region, mode, ship, daily || region + 813);
+    if (!state) s.daily = daily;
+    ({ region, mode, ship } = s);
+    trail = [];
+    input = {};
+    screen = 'play';
+    A.save(s);
+    panel.innerHTML =
+      `<div class="readout" id="flightStatus"></div>` +
+      row(btn('up', '按住爬升', 'gold'), btn('dive', '俯冲'), btn('boost', '⚡ 加速')) +
+      '<small>按住画面或空格爬升，松开下降。↓ 俯冲，Shift 加速。蓝环补能，箭头表示气流方向。P 暂停。</small>' +
+      row(btn('stop', '暂停飞行'), btn('home', '保存并返回'));
+    for (const id of ['up', 'dive', 'boost']) hold($('#' + id), id);
+    bind({
+      stop: () => $('#pauseGame').click(),
+      home: () => {
+        A.save(s);
+        menu();
+      },
+    });
+    canvas.focus({ preventScroll: true });
+    hud();
+    run();
   }
-  function toggle() {
-    if (state === 'play') {
-      press = false;
-      state = 'pause';
-      cancelAnimationFrame(frame);
-      update();
-      paint();
-      return;
+  function hud() {
+    const el = $('#flightStatus');
+    if (el)
+      el.innerHTML = `${W.regions[region]} · ${s.n}/${s.target || '∞'}　连击 ×${s.combo}<small>${s.score} 分　${time().toFixed(1)} 秒　能量 ${Math.round(s.charge)}%</small>`;
+  }
+  function end() {
+    screen = 'done';
+    const won = s.end === 'won',
+      eligible = won || mode === 1,
+      prev = record();
+    if (eligible && (!prev || (mode === 2 ? time() < prev.time : s.score > prev.score))) {
+      stats.records[key()] = { score: s.score, time: time(), trace: s.trace };
+      if (s.daily)
+        for (let k of Object.keys(stats.records))
+          if (!k.endsWith('-0') && !k.endsWith('-' + s.daily)) delete stats.records[k];
     }
-    if (state === 'won' || state === 'lost') reset();
-    prev = performance.now();
-    state = 'play';
-    update();
+    if (won && mode === 0 && !stats.medals.includes(region)) stats.medals.push(region);
+    if (stats.medals.length === 6) A.award('六境领航员');
+    if (won) A.award('飞越 · ' + W.regions[region]);
+    if (s.bestCombo >= 5) A.award('穿云五连');
+    if (s.n >= 30) A.award('长空行者');
+    A.save(null);
+    panel.innerHTML =
+      A.result(
+        won ? '安全抵达' : s.end === 'timeout' ? '时间耗尽' : '航行结束',
+        `${s.score} 分 · ${time().toFixed(2)} 秒 · 最高 ${s.bestCombo} 连击`,
+      ) +
+      row(
+        btn('retry', '再飞一次', 'gold'),
+        won && mode === 0 ? btn('next', '下一空域') : '',
+        btn('home', '机库'),
+      );
+    bind({
+      retry: () => launch(null, s.daily),
+      next: () => {
+        region = (region + 1) % 6;
+        launch();
+      },
+      home: menu,
+    });
+  }
+  function run() {
+    cancelAnimationFrame(frame);
+    last = performance.now();
+    acc = 0;
     frame = requestAnimationFrame(loop);
   }
   function loop(now) {
-    let dt = Math.min(0.045, (now - prev) / 1000);
-    prev = now;
-    v = Math.max(-345, Math.min(345, v + dt * (press ? -910 : 705)));
-    y += dt * v;
-    if (y < 50 || y > 613) {
-      y = Math.max(50, Math.min(613, y));
-      v = 0;
-    }
-    dist += dt * (220 + n * 6);
-    flash = Math.max(0, flash - dt * 2);
-    trail.unshift(y);
-    if (trail.length > 35) trail.pop();
-    let gate = gates[n];
-    if (gate.x - dist <= 205) {
-      let offset = Math.abs(y - gate.y);
-      if (offset <= 48) {
-        points += 100 + combo * 20;
-        combo++;
-      } else {
-        combo = 0;
-        if (offset > gate.gap - 12) {
-          lives--;
-          flash = 1;
-        } else points += 20;
+    if (A.paused || screen !== 'play') return;
+    acc += Math.min(80, now - last);
+    last = now;
+    while (acc >= 1000 / 60 && !s.end) {
+      acc -= 1000 / 60;
+      W.step(s, input);
+      trail.unshift(s.y);
+      if (trail.length > 34) trail.pop();
+      if (s.flash === s.tick) {
+        A.effect(s.msg.startsWith('机翼') ? 'heavy' : s.combo ? 'bell' : 'cloth', 0.33);
+        A.save(s);
       }
-      n++;
-      if (!lives || n === 20) {
-        state = lives ? 'won' : 'lost';
-        press = false;
-      }
-      if (points > best) {
-        best = points;
-        try {
-          localStorage.setItem('hw-glide', best);
-        } catch {}
-      }
-      update();
+      if (s.tick % 6 === 0) hud();
     }
     paint();
-    if (state === 'play') frame = requestAnimationFrame(loop);
+    if (s.end) end();
+    else frame = requestAnimationFrame(loop);
   }
-  function poly(a, col) {
-    c.fillStyle = col;
+  A.onPause((paused) => {
+    if (screen !== 'play') return;
+    input = {};
+    if (paused) {
+      cancelAnimationFrame(frame);
+      A.save(s);
+    } else run();
+  });
+  window.addEventListener('pagehide', () => {
+    if (screen === 'play') A.save(s);
+  });
+  function hold(el, k) {
+    el.style.touchAction = 'none';
+    el.onpointerdown = (e) => {
+      if (screen !== 'play') return;
+      el.setPointerCapture(e.pointerId);
+      input[k] = true;
+    };
+    el.onlostpointercapture = el.onpointerup = el.onpointercancel = () => (input[k] = false);
+  }
+  hold(canvas, 'up');
+  const keys = { Space: 'up', ArrowUp: 'up', ArrowDown: 'dive', ShiftLeft: 'boost', ShiftRight: 'boost' };
+  addEventListener('keydown', (e) => {
+    if (screen !== 'play' || A.paused) return;
+    if (e.code === 'KeyP') $('#pauseGame').click();
+    if (keys[e.code]) {
+      e.preventDefault();
+      input[keys[e.code]] = true;
+    }
+  });
+  addEventListener('keyup', (e) => (input[keys[e.code]] = false));
+  addEventListener('blur', () => {
+    if (screen === 'play' && !A.paused) $('#pauseGame').click();
+  });
+  function poly(fill, ...points) {
     c.beginPath();
-    a.forEach(([x, y]) => c.lineTo(x, y));
+    for (let p of points) c.lineTo(...p);
     c.closePath();
+    c.fillStyle = fill;
     c.fill();
   }
-  function text(s, x, y, size, color, align = 'left') {
+  function text(str, x, y, size, color = '#fff', align = 'left') {
     c.font = `bold ${size}px system-ui`;
-    c.textAlign = align;
     c.fillStyle = color;
-    c.fillText(s, x, y);
+    c.textAlign = align;
+    c.fillText(str, x, y);
   }
-  function paint() {
-    c.drawImage(sky, -dist * 0.043, 0);
-    c.fillStyle = '#19153828';
-    c.fillRect(0, 0, 900, 650);
-    for (let i = 0; i < 32; i++) {
-      let x = (i * 213 - dist * 0.34) % 1100;
-      let h = 43 + 35 * Math.sin(i * 13);
-      poly(
-        [
-          [x - 140, 650],
-          [x, 650 - h],
-          [x + 180, 650],
-        ],
-        '#18254a65',
-      );
-    }
-    for (const g of gates) {
-      let x = g.x - dist;
-      if (x < -50 || x > 960) continue;
-      for (let dir of [-1, 1]) {
-        let a = g.y + dir * g.gap;
+  function rect(x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(x, y, w, h);
+  }
+  function scene() {
+    let r = region,
+      d = s.dist,
+      img = skies[[0, 1, 2, 0, 1, 2][r]];
+    rect(0, 0, 900, 630, '#143664');
+    if (img?.naturalWidth) c.drawImage(img, -60 - 45 * Math.sin(d / 2000), -55, 1020, 745);
+    rect(0, 0, 900, 630, ['#588ac325', '#732e2229', '#087d8641', '#daedff33', '#c1201445', '#2022844d'][r]);
+    for (let i = 0; i < 22; i++) {
+      const x = ((((i * 173 - d * 0.23) % 1180) + 1180) % 1180) - 135,
+        y = 530 + Math.sin(i * 73) * 53;
+      if (r === 5) {
+        rect(x, y - 100, 112, 330, '#142248');
+        rect(x, y - 105, 112, 6, '#bd6db8');
+        for (let u = 0; u < 7; u++)
+          for (let v = 0; v < 6; v++)
+            if ((u * v + i) % 3) rect(x + 8 + u * 14, y - 85 + v * 23, 7, 9, v % 3 ? '#52bbdc' : '#fac28e');
+      } else if (r === 3 || r === 2) {
+        c.fillStyle = r === 3 ? '#d4e7fa6b' : '#123f49';
+        c.beginPath();
+        c.ellipse(x, y + 48, 140, r === 3 ? 65 : 37, 0, 0, 7);
+        c.fill();
+        if (r === 2) rect(x - 100, y + 84, 220, 6, '#a1e5f749');
+      } else {
+        poly(['#315985', '#713844', '', '', '#321f38'][r], [x - 179, 630], [x, y - 70], [x + 174, 630]);
         poly(
-          [
-            [x - 51, a + dir * 630],
-            [x - 19, a + dir * 30],
-            [x, a],
-            [x + 17, a + dir * 24],
-            [x + 67, a + dir * 640],
-          ],
-          '#1d2640',
-        );
-        poly(
-          [
-            [x, a],
-            [x - 18, a + dir * 32],
-            [x - 36, a + dir * 425],
-            [x + 3, a + dir * 96],
-          ],
-          '#4e5674',
-        );
-        poly(
-          [
-            [x - 16, a + dir * 31],
-            [x, a],
-            [x + 16, a + dir * 27],
-            [x, a + dir * 15],
-          ],
-          '#ffbf83',
+          r === 0 ? '#d5f4fb' : r === 4 ? '#ff582c' : '#c67150',
+          [x - 52, y - 12],
+          [x, y - 70],
+          [x + 44, y - 22],
+          [x + 5, y - 36],
+          [x - 9, y - 18],
+          [x - 19, y - 33],
         );
       }
-      c.save();
-      c.shadowBlur = 22;
-      c.strokeStyle = c.shadowColor = x < 205 ? '#c3fff6' : '#ffe283';
-      c.lineWidth = 7;
-      c.beginPath();
-      c.ellipse(x, g.y, 21, 48, 0, 0, 7);
-      c.stroke();
-      c.restore();
     }
-    trail.forEach((a, i) => {
-      c.fillStyle = `rgba(185,253,255,${0.8 - i / 45})`;
-      c.fillRect(188 - i * 6, a, 6, 5 - i / 8);
-    });
+    if (r === 4) rect(0, 590, 900, 40, '#ff5328');
+    for (let i = 0; i < 65; i++) {
+      let x = (i * 79 - ((d * 0.48) % 980) + 980) % 980,
+        y = (i * 317 + d * (r === 4 ? -0.26 : 0.15) + 90000) % 630;
+      rect(x, y, s.powered ? 54 : r === 0 ? 4 : 18, 3, r === 4 ? '#ffb44f' : '#e5f8ff8a');
+    }
+  }
+  function gate(g) {
+    let x = g.x - s.dist;
+    if (x > 990 || (s.target && g.x >= 700 + s.target * 390)) return;
+    for (let dir of [1, -1]) {
+      let y = g.y + dir * g.gap;
+      poly(
+        '#10223b',
+        [x - 58, y + dir * 640],
+        [x - 30, y + dir * 23],
+        [x, y],
+        [x + 30, y + dir * 23],
+        [x + 55, y + dir * 640],
+      );
+      poly('#385976', [x - 30, y + dir * 23], [x, y], [x - 7, y + dir * 246]);
+      poly('#f7af55', [x - 30, y + dir * 23], [x, y], [x + 30, y + dir * 23], [x, y + dir * 14]);
+      rect(x - 23, y + dir * 48, 44, 5, '#efc26e');
+    }
     c.save();
-    c.translate(205, y);
-    c.rotate(v / 645);
-    poly(
-      [
-        [-58, -27],
-        [62, 0],
-        [-40, 26],
-        [-15, 3],
-      ],
-      '#fff3cc',
-    );
-    poly(
-      [
-        [-58, -27],
-        [9, 0],
-        [-15, 3],
-      ],
-      '#ff772a',
-    );
-    poly(
-      [
-        [62, 0],
-        [-15, 3],
-        [-22, 18],
-      ],
-      '#2a7999',
-    );
+    c.strokeStyle = c.shadowColor = g.fuel ? '#68ffff' : '#fff080';
+    c.shadowBlur = 16;
+    c.lineWidth = 6;
+    c.beginPath();
+    c.ellipse(x, g.y, 23, 49, 0, 0, 7);
+    c.stroke();
     c.restore();
-    c.fillStyle = '#101934af';
-    c.fillRect(0, 0, 900, 64);
-    text('◆ '.repeat(lives), 36, 45, 31, '#ffdc8d');
-    text(`${n} / 20`, 445, 44, 28, '#fff', 'center');
-    text(String(points).padStart(5, '0'), 858, 45, 32, '#fff', 'right');
-    if (flash) {
-      c.fillStyle = `rgba(255,70,28,${flash * 0.35})`;
-      c.fillRect(0, 0, 900, 650);
-    }
-    if (state !== 'play') {
-      c.fillStyle = '#081638c9';
-      c.fillRect(0, 393, 900, 144);
+    if (g.fuel) text('ϟ', x, g.y + 12, 36, '#b2ffff', 'center');
+    if (g.wind) text(g.wind > 0 ? '↓ ↓ ↓' : '↑ ↑ ↑', x - 172, g.y, 31, '#d7ffff');
+  }
+  function plane(x, y, rotation, opacity) {
+    const col = W.ships[ship].color;
+    c.save();
+    c.globalAlpha = opacity;
+    c.translate(x, y);
+    c.rotate(rotation);
+    c.scale([1, 0.85, 1.08][ship], 1);
+    poly('#1b3e65', [-61, -9], [-74, -37], [-48, -34], [-14, -9], [39, -7], [71, 5], [45, 16], [-49, 18]);
+    poly('#eef9fd', [-55, -8], [8, -16], [45, -10], [71, 5], [18, 9], [-47, 2]);
+    poly(col, [-46, 2], [68, 5], [32, 17], [-40, 15]);
+    poly('#18618d', [-8, -14], [12, -29], [34, -25], [51, -8]);
+    poly('#9bfafa', [12, -28], [31, -23], [47, -10], [22, -15]);
+    poly('#193552', [-8, 0], [-55, 44], [-18, 42], [28, 2]);
+    poly(col, [-7, 3], [-44, 37], [-24, 35], [19, 2]);
+    poly(col, [-62, -9], [-71, -34], [-54, -30], [-30, -7]);
+    if (ship === 2) rect(-38, 14, 65, 9, '#adcce9');
+    if (ship === 1) poly('#fffd9e', [-62, -12], [-97, -16], [-42, 5]);
+    if (s.powered) poly('#8cffff', [-55, -10], [-135, 1], [-55, 11]);
+    c.restore();
+  }
+  function paint() {
+    if (!s) return;
+    scene();
+    for (let g of s.gates) gate(g);
+    trail.forEach((y, i) => rect(151 - i * 6, y, 8, 5, `rgba(146,246,255,${0.88 - i / 42})`));
+    const ref = ghost && record()?.trace?.[Math.floor(s.tick / 6)];
+    if (ref && screen === 'play') plane(205 + ref[0] - s.dist, ref[1], 0, 0.32);
+    plane(205, s.y, s.v / 730, 1);
+    rect(0, 0, 900, 67, '#081431c9');
+    text('◆'.repeat(s.lives), 27, 43, 25, '#ffdd8a');
+    text(`${s.n} / ${s.target || '∞'}`, 450, 45, 29, 'white', 'center');
+    text(String(s.score).padStart(6, '0'), 871, 45, 30, '#9af5ff', 'right');
+    rect(0, 62, s.charge * 9, 5, '#60f7fc');
+    if (mode === 2)
+      text((s.target * 1.39 + 0.5 - time()).toFixed(1) + ' s', 450, 109, 30, '#fff', 'center');
+    if (s.tick - s.flash < 48) text(s.msg, 210, s.y - 58, 30, '#fff6ab', 'center');
+    if (screen === 'menu') {
+      rect(0, 435, 900, 134, '#081329b5');
+      text(W.regions[region], 49, 499, 48, '#ffebb8');
       text(
-        { ready: '风 隙 航 线', pause: '已暂停', won: '抵达灯塔！', lost: '航行结束' }[state],
-        450,
-        455,
-        46,
-        '#ffebb4',
-        'center',
-      );
-      text(
-        state === 'ready'
-          ? '按住爬升   /   松开俯冲'
-          : state === 'pause'
-            ? '点击继续'
-            : `得分 ${points}    ·    穿越 ${n} 道航门`,
-        450,
-        500,
+        '0' + (region + 1) + '    /    ' + modes[mode] + '    ·    ' + W.ships[ship].name,
+        51,
+        542,
         25,
-        '#e2f8ff',
-        'center',
+        '#b2def3',
       );
     }
   }
-  function thrust() {
-    if (state !== 'play') toggle();
-    press = true;
-  }
-  canvas.onpointerdown = (e) => {
-    canvas.setPointerCapture(e.pointerId);
-    thrust();
-  };
-  canvas.onlostpointercapture = canvas.onpointerup = canvas.onpointercancel = () => (press = false);
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && !e.target.closest('button,summary,a')) {
-      e.preventDefault();
-      if (!e.repeat) thrust();
-    }
-    if (e.code === 'KeyP' && !e.repeat) toggle();
-  });
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space') press = false;
-  });
-  window.addEventListener('blur', () => {
-    if (state === 'play') toggle();
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && state === 'play') toggle();
-  });
-  fly.onclick = () => {
-    toggle();
-    canvas.focus({ preventScroll: true });
-  };
-  panel.querySelector('#retry').onclick = () => {
-    reset();
-    canvas.focus({ preventScroll: true });
-  };
-  reset();
+  menu();
 })();

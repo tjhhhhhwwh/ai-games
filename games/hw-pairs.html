@@ -1,15 +1,12 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>深海拾忆 · 幻湾 Arcade</title><meta name="description" content="翻开声呐卡片，找回八对散落的海洋信号。每次翻错都能多记住一个位置。"><link rel="canonical" href="https://tjhhhhhwwh.github.io/ai-games/games/hw-pairs.html">
+<title>深海拾忆 · 幻湾 Arcade</title><meta name="description" content="翻开潮水下的生灵，挑战限时与漂移牌阵，点亮海洋图鉴。"><link rel="canonical" href="https://tjhhhhhwwh.github.io/ai-games/games/hw-pairs.html">
 <link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css?v=6"><link rel="stylesheet" href="../game.css?v=6">
-<script defer src="../play.js?v=6"></script></head>
+<script defer src="../play.js?v=20"></script><link rel="stylesheet" href="../arcade/arena.css?v=20">
+<script defer src="../arcade/shell.js?v=20"></script><script defer src="../arcade/boards.js?v=20"></script><script defer src="../arcade/puzzle.js?v=20"></script></head>
 <body><header><div class="wrap top"><a class="brand" href="../#games"><img src="../mark.svg" alt="">幻湾<span>Arcade</span></a><a href="../#originals">← 返回原创专区</a></div></header>
-<main class="station"><section class="sheet local">
-<div class="intro-game"><div class="meta">幻湾原创 · 站内可玩</div><h1>深海拾忆</h1><p>每次翻开两张卡片。相同的信号会留在海图上，配齐八对即可过关。</p>
-<div id="level" aria-label="选择关卡"></div><div class="game-line"><span id="score"></span><span id="best"></span></div><p id="message" role="status"></p>
-<div class="game-actions"><button id="reset-game">重新开始</button><button id="undo">撤回</button><button id="hint">提示</button><button id="advance" class="primary" hidden>下一关</button></div>
-</div><div id="board" data-engine="pairs" role="group" aria-label="深海拾忆游戏区"></div></section>
-<div class="credit">幻湾 Arcade · 2026-12-23 收录 · 记忆 / 卡牌 / 休闲 <a class="" href="https://github.com/tjhhhhhwwh/ai-games/blob/main/play.js" target="_blank" rel="noopener noreferrer">查看代码 ↗</a></div>
+<main class="station wide"><section id="arena" class="pairs" aria-label="深海拾忆"><div class="stage"></div><div class="console"><div class="meta">幻湾原创 · 站内可玩</div><h1>深海拾忆</h1><p>每次翻开两张牌，找到全部相同的海洋生物。连续配对分数更高。漂移模式失误时暗牌会换位。</p><div id="panel"></div></div></section>
+<div class="credit">幻湾 Arcade · 2026-12-23 收录 · 记忆 / 卡牌 / 休闲 <a class="" href="https://github.com/tjhhhhhwwh/ai-games/blob/main/arcade/puzzle.js" target="_blank" rel="noopener noreferrer">查看代码 ↗</a></div>
 <section><h2>配套创作练习 <small>3</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-p-004"><summary>深海拾忆 · 洗牌和翻牌</summary><pre>做一款深海主题配对游戏，用八种原创几何符号各两张组成 4×4 桌面。用 Fisher–Yates 洗牌，牌面与位置分开保存。连续点击同一张牌不能算配对，成功的两张保持翻开。页面显示已集齐对数和尝试次数。</pre><button class="copy">复制练习</button></details>
 <details id="hw-p-005"><summary>深海拾忆 · 防止连点穿透</summary><pre>给记忆卡增加 700 毫秒错配展示时间。用等待第一张、等待第二张、翻回中和已完成四个状态控制输入。错配时快速点第三张不能让它翻开；在延迟结束前重新洗牌，旧回调不得改变新局。请给这两种操作写出可复现的测试步骤。</pre><button class="copy">复制练习</button></details>
 <details id="hw-p-006"><summary>深海拾忆 · 只用键盘过关</summary><pre>为翻牌游戏增加键盘模式。每张牌都是原生按钮，Tab 可以逐个访问，空格可翻开。未翻开时辅助技术只能读到编号和背面，翻开才公布符号名称。配对结果用礼貌级别的实时区域播报，翻牌后避免焦点跳回页首。</pre><button class="copy">复制练习</button></details></section>

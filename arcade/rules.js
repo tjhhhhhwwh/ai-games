@@ -1,6 +1,6 @@
 'use strict';
 // Positive pieces are red; square zero is the upper left from red's seat.
-const Xiangqi = (() => {
+function createXiangqi() {
   const K = 1,
     A = 2,
     E = 3,
@@ -129,29 +129,120 @@ const Xiangqi = (() => {
       }
     return n * s;
   }
-  function choose(b, s) {
-    let best = null;
-    function search(a, t, depth, lo, hi) {
-      if (!a.includes(t * K)) return -1e6 - depth;
-      if (!depth) return score(a, t);
-      const list = legal(a, t);
-      if (!list.length) return -1e6 - depth;
-      list.sort((u, v) => weight[Math.abs(a[v[1]])] - weight[Math.abs(a[u[1]])]);
-      let max = -Infinity;
-      for (const m of list) {
-        const val = -search(move(a, m), -t, depth - 1, -hi, -lo);
-        if (val > max) {
-          max = val;
-          if (depth === 2) best = m;
+  function valid(b, turn) {
+    if (
+      !Array.isArray(b) ||
+      b.length !== 90 ||
+      !b.every((v) => Number.isInteger(v) && Math.abs(v) <= 7) ||
+      ![1, -1].includes(turn)
+    )
+      return false;
+    for (let s of [1, -1]) {
+      if (!b.includes(s)) return false;
+      let left = [0, 1, 2, 2, 2, 2, 2, 5],
+        files = new Set();
+      for (let i = 0; i < 90; i++)
+        if (b[i] * s > 0) {
+          let p = b[i] * s,
+            n = s > 0 ? 89 - i : i,
+            x = n % 9,
+            y = Math.floor(n / 9);
+          if (--left[p] < 0) return false;
+          if (p === K && (y > 2 || x < 3 || x > 5)) return false;
+          if (p === A && ![3, 5, 13, 21, 23].includes(n)) return false;
+          if (p === E && ![2, 6, 18, 22, 26, 38, 42].includes(n)) return false;
+          if (p === P && y < 5) {
+            if (y < 3 || x % 2 || files.has(x)) return false;
+            files.add(x);
+          }
         }
-        lo = Math.max(lo, val);
-        if (lo >= hi) break;
-      }
-      return max;
     }
-    search(b, s, 2, -Infinity, Infinity);
-    return best;
+    return !check(b, -turn);
   }
-  return { start, legal, move, check, choose, targets };
-})();
+  const glyph = (p) => (p > 0 ? ' 帅仕相马车炮兵' : ' 将士象馬車砲卒')[Math.abs(p)];
+  function notation(b, [i, j]) {
+    const p = b[i],
+      s = Math.sign(p),
+      num = (n) => (s > 0 ? '〇一二三四五六七八九' : '０１２３４５６７８９')[n],
+      file = (x) => num(s > 0 ? 9 - (x % 9) : (x % 9) + 1),
+      d = (Math.floor(i / 9) - Math.floor(j / 9)) * s;
+    let peers = [];
+    for (let k = i % 9; k < 90; k += 9) if (b[k] === p) peers.push(k);
+    if (s < 0) peers.reverse();
+    const at = peers.indexOf(i),
+      first =
+        peers.length === 1
+          ? glyph(p) + file(i)
+          : (at === 0 ? '前' : at === peers.length - 1 ? '后' : peers.length === 3 ? '中' : num(at + 1)) +
+            glyph(p);
+    return (
+      first + (d > 0 ? '进' : d < 0 ? '退' : '平') + (d && i % 9 === j % 9 ? num(Math.abs(d)) : file(j))
+    );
+  }
+  // Iterative deepening: keep the last completed iteration on timeout.
+  function analyze(b, s, level = 2) {
+    const [maxDepth, ms, extra] = [
+      [1, 80, 0],
+      [2, 170, 0],
+      [3, 410, 1],
+      [5, 970, 2],
+      [7, 2050, 4],
+    ][level];
+    const until = performance.now() + ms,
+      stop = {},
+      table = new Map(),
+      win = 1e6;
+    let nodes = 0,
+      answer = { move: legal(b, s)[0], depth: 0 };
+    function visit(a, t, d, alpha, beta, ply) {
+      if ((++nodes & 63) === 0 && performance.now() > until) throw stop;
+      const inCheck = check(a, t),
+        quiet = d <= 0 && !inCheck;
+      if (d <= -extra && !inCheck) return score(a, t);
+      let key = d > 0 ? t + ':' + a.join(',') : null,
+        old = key && table.get(key);
+      if (old && old.depth >= d && old.exact && ply > 0) return old.value;
+      let list = legal(a, t);
+      if (!list.length) return -win + ply;
+      if (d <= -extra) return score(a, t);
+      let val = quiet ? score(a, t) : -Infinity,
+        pick = null,
+        startAlpha = alpha;
+      if (quiet) {
+        if (val >= beta) return val;
+        alpha = Math.max(alpha, val);
+        list = list.filter((m) => a[m[1]]);
+      }
+      const rank = ([i, j]) =>
+        (old && old.pick?.[0] === i && old.pick[1] === j ? 100000 : 0) +
+        weight[Math.abs(a[j])] * 10 -
+        weight[Math.abs(a[i])];
+      list.sort((x, y) => rank(y) - rank(x));
+      for (let m of list) {
+        let v = -visit(move(a, m), -t, d - 1, -beta, -alpha, ply + 1);
+        if (v > val) {
+          val = v;
+          pick = m;
+        }
+        alpha = Math.max(alpha, val);
+        if (alpha >= beta) break;
+      }
+      if (key) table.set(key, { depth: d, value: val, pick, exact: val > startAlpha && val < beta });
+      return val;
+    }
+    for (let depth = 1; depth <= maxDepth; depth++)
+      try {
+        const value = visit(b, s, depth, -Infinity, Infinity, 0);
+        answer = { move: table.get(s + ':' + b.join(','))?.pick || null, value, depth };
+        if (Math.abs(value) > win - 100) break;
+      } catch (e) {
+        if (e !== stop) throw e;
+        break;
+      }
+    return { ...answer, nodes };
+  }
+  const choose = (b, s, l = 1) => analyze(b, s, l).move;
+  return { start, legal, move, check, targets, score, valid, notation, glyph, choose, analyze };
+}
+const Xiangqi = createXiangqi();
 if (typeof module !== 'undefined') module.exports = Xiangqi;

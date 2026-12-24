@@ -1,0 +1,9 @@
+Kenney (www.kenney.nl), Creative Commons Zero 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Source WAVs: https://github.com/receptron/jinglescript/tree/main/samples/sfx
+Source mapping: https://github.com/receptron/jinglescript/blob/main/samples/sfx/SOURCES.md
+
+Impact Sounds: metal-clang (impactMetal_light_003), punch-hit (impactPunch_heavy_001), bell-ding (impactBell_heavy_003), footstep-wood-1 (footstep_wood_001).
+Casino Audio: card-place-1 (card-place-2).
+RPG Audio: cloth-1 (cloth1).
+These are existing effect recordings. No music or voices are bundled.
