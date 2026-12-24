@@ -12,7 +12,7 @@ self.addEventListener('fetch', (event) => {
     fetch(request).then((res) => {
       if (!res.ok || res.redirected) return res;
       const headers = new Headers(res.headers);
-      headers.set('Cross-Origin-Embedder-Policy', 'credentialless');
+      headers.set('Cross-Origin-Embedder-Policy', 'require-corp');
       if (documentRequest) headers.set('Cross-Origin-Opener-Policy', 'same-origin');
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }),

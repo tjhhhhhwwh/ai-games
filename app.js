@@ -337,6 +337,9 @@ function filterList() {
 }
 function guestLink(g, cls) {
   if (g.launch === 'external') return external(g.url, '原站玩', cls);
+  if (g.engine === 'xiangqi' && cls === 'primary') {
+    return playLink(g, cls) + '<a href="./games/hw-xiangqi.html?engine=local#/play?mode=ai">轻量对弈 · 免下载权重</a>';
+  }
   return playLink(g, cls);
 }
 function gameCard(g) {
