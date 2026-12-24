@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>引擎源码与许可 · 楚汉棋苑</title>
+<style>body{margin:6vh auto;padding:0 6vw;max-width:44em;background:#faf6ed;color:#36291b;line-height:1.85;font-family:system-ui,sans-serif;overflow-wrap:anywhere}a{color:#90321e}h2{margin-top:2em;font-size:1.2rem}</style></head>
+<body><main><a href="../../../games/hw-xiangqi.html">← 返回楚汉棋苑</a><h1>引擎源码与许可</h1>
+<p>本站为非商业棋艺练习站。引擎在设备上的独立 Worker 中运行，使用 UCI 消息与棋盘交互。对弈和复盘各用一个实例。</p>
+<h2>Pikafish · W256 single-SIMD</h2>
+<p><a href="https://github.com/official-pikafish/Pikafish/tree/545c4e3b251afbb94f493c6c5f32549f900e76fd">Pikafish 原始引擎源码</a>（<a href="Pikafish-COPYING.txt">GPL v3</a>）。WebAssembly 构建使用 Emscripten 3.1.74。</p>
+<p><a href="https://github.com/Maicarons/pikafish-js/tree/v1.0.0">pikafish-js v1.0.0 对应源码、补丁和构建脚本</a> · <a href="https://github.com/Maicarons/pikafish-js/archive/refs/tags/v1.0.0.tar.gz">下载源码包</a>。按该版 engine.json 固定的引擎版本，在项目根目录运行 npm ci、npm run build:engine 和 npm run build:wasm。</p>
+<p>使用未修改的 pikafish-js Worker，© 2026 pikafish-js contributors。<a href="engine.worker.js.map">Worker 源码（含 TypeScript）</a> · <a href="pikafish-js-LICENSE.txt">AGPL v3 或更新版本</a> · <a href="pikafish-js-NOTICE.txt">署名声明</a></p>
+<h2>NNUE 权重另有使用条件</h2>
+<p><a href="https://github.com/Maicarons/pikafish-js/releases/tag/networks">W256 网络</a>仅供合法使用，禁止作弊，未经许可不得商用。请阅读 <a href="https://github.com/official-pikafish/Networks">Pikafish Networks 权重声明</a>。<a href="SHA256SUMS">本站文件校验值</a></p>
+<h2>棋苑录音</h2><p>古琴《流水》，Charlie Huang 演奏，原录音未修改，依 <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a> 使用。<a href="../sfx/CREDITS.txt">落子与绝杀音效署名</a>。自选音频只存于本机。</p></main></body></html>

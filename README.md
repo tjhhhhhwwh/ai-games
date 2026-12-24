@@ -15,11 +15,13 @@
 
 [海克斯大乱斗 · 5v5 同人版](https://tjhhhhhwwh.github.io/ai-games/games/guest-hex.html) 和 [运输船](https://tjhhhhhwwh.github.io/ai-games/games/guest-ship.html) 由第三方网页提供，在点击「开始游戏」后联网加载，推荐使用键鼠。飞车和鹈鹕骑行提供原站链接及备用入口。每款作品的详情页均附项目来源。
 
+[几猫国产3A大作 · V1](./games/hw-jimao.html) 是站内可玩的 3D 射击游戏。键鼠或手机横屏双摇杆，切断三处中继后登船撤离。
+
 ## 第一局，想玩什么？
 
 | 幻湾原创 | 玩法 | 可以尝试的改造 |
 | --- | --- | --- |
-| [楚河弈境 · 3D 中国象棋](https://tjhhhhhwwh.github.io/ai-games/games/hw-xiangqi.html) | 执红执黑、五档电脑、同屏对弈、30 道连将杀、复盘分支与摆棋。 | 在设置里试看「绝杀」并调整书法入场节奏。 |
+| [楚汉棋苑 · 中国象棋](https://tjhhhhhwwh.github.io/ai-games/games/hw-xiangqi.html) | 五档皮卡鱼、同屏对弈、30 道连将杀、棋谱库与复盘评分。[经典棋盘](./arcade/xiangqi-classic.html) 仍可用。 | 在设置里试看「绝杀」并调整书法入场节奏。 |
 | [雾灯誓约](https://tjhhhhhwwh.github.io/ai-games/games/hw-beacon.html) | 四职业九层冒险，在精英、遗物、奇遇和营地间抉择。 | 设计一种与灼烧联动的遗物。 |
 | [风隙航线](https://tjhhhhhwwh.github.io/ai-games/games/hw-glide.html) | 三种机体飞越六片空域，挑战竞速、无尽与个人航迹。 | 设计一条双向气流带。 |
 | [潮汐灯阵](https://tjhhhhhwwh.github.io/ai-games/games/hw-lights.html) | 三章 24 关，破解棱镜与共鸣，挑战最少步数。 | 设计带冷却时间的灯。 |
@@ -36,4 +38,6 @@
 
 ## 本地运行
 
-可直接打开 `index.html`，或在目录中执行 `python3 -m http.server 8080 --bind 127.0.0.1`。运行 `node --test tests/*.test.mjs` 验证规则、残局和关卡。游戏音效来自已有 CC0 录音，见 `arcade/sfx/CREDITS.txt`。背景音乐仅支持从本机选择，不自动上传。
+完整体验请在目录中执行 `python3 -m http.server 8080 --bind 127.0.0.1`。运行 `node --test tests/*.test.mjs` 验证规则、残局和关卡。游戏音效来自已有 CC0 录音，见 `arcade/sfx/CREDITS.txt`。古琴《流水》随棋苑提供，其他录音可在设置中从本机导入，不上传。
+
+棋苑和《几猫》按非商业用途提供。棋谱和资讯从站点快照同步。皮卡鱼在本机运行，首次载入可能重载一次，需要 HTTPS 或 localhost；无法启用时自动切换到内置引擎。[引擎源码与许可](./arcade/xiangqi-web/engine/about.html) · [NNUE 使用条件](https://github.com/official-pikafish/Networks)。

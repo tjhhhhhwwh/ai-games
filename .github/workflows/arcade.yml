@@ -22,7 +22,7 @@ jobs:
           set -eu
           mkdir -p _site/games _site/art
           cp index.html submit.html harbor-7f3c9a.html mark.svg sitemap.xml CREDITS.txt _site/
-          cp app.js harbor.js catalog.js scenery.js play.js style.css game.css _site/
+          cp xiangqi-isolation.js app.js harbor.js catalog.js scenery.js play.js style.css game.css _site/
           mkdir -p _site/art/preview
           for page in games/*.html; do
             id=$(basename "$page" .html)

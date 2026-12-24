@@ -1,0 +1,4 @@
+games/hw-jimao.html -text -diff
+arcade/xiangqi-web/assets/*.js -text -diff
+arcade/xiangqi-web/assets/*.css -text -diff
+arcade/xiangqi-web/engine/w256/single-simd/pikafish.js -text -diff
