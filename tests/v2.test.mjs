@@ -1,16 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import X from '../arcade/rules.js';
-test('notation, placement and increasing search budgets', () => {
+test('notation, placement and increasing search budgets', (t) => {
   const b = X.start();
   assert.equal(X.notation(b, [64, 67]), '炮八平五');
   assert.equal(X.notation(b, [1, 20]), '馬２进３');
   assert.ok(X.valid(b, 1));
   assert.ok(!X.valid(Array(90).fill(0), 1));
+  // The engine polls the clock every 64 nodes. Charge per poll, not for
+  // unrelated CI load or garbage collection, while keeping all five limits.
+  let elapsed = 0;
+  let previousNodes = 0;
+  t.mock.method(performance, 'now', () => (elapsed += 4));
   for (let level = 0; level < 5; level++) {
-    let { move, depth } = X.analyze(b, 1, level);
+    const { move, depth, nodes } = X.analyze(b, 1, level);
     assert.ok(X.legal(b, 1).some((m) => String(m) === String(move)));
     assert.ok(depth >= Math.min(2, level + 1));
+    assert.ok(nodes > previousNodes, `level ${level} should search more nodes`);
+    previousNodes = nodes;
   }
 });
 test('30 distinct forced checkmates against every legal reply', async () => {
