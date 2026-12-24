@@ -38,6 +38,6 @@
 
 ## 本地运行
 
-完整体验请在目录中执行 `python3 -m http.server 8080 --bind 127.0.0.1`。运行 `node --test tests/*.test.mjs` 验证规则、残局和关卡。游戏音效来自已有 CC0 录音，见 `arcade/sfx/CREDITS.txt`。增强版与经典棋盘均内置古琴《广陵散》《流水》，开局或首次操作棋盘时播放，可切歌或关闭。自选录音仅在本机使用，不上传。皮卡鱼下载期间先由内置引擎走棋，就绪后从下一手接管。
+完整体验请在目录中执行 `python3 -m http.server 8080 --bind 127.0.0.1`。运行 `node --test tests/*.test.mjs` 验证规则、残局和关卡。雾灯誓约、风隙航线、潮汐灯阵、深海拾忆、星港航线在首次操作后播放内置电子配乐。游戏内「设置」可分别调节音乐和音效、换用本地文件或恢复内置音乐。五款游戏共用本机音量偏好，不影响象棋。素材说明见 `arcade/retro/CREDITS.txt` 和 `arcade/sfx/CREDITS.txt`。增强版与经典棋盘均内置古琴《广陵散》《流水》，开局或首次操作棋盘时播放，可切歌或关闭。自选录音仅在本机使用，不上传。皮卡鱼下载期间先由内置引擎走棋，就绪后从下一手接管。
 
 棋苑和《几猫》按非商业用途提供。棋谱和资讯从站点快照同步。皮卡鱼在本机运行，首次载入可能重载一次，需要 HTTPS 或 localhost；无法启用时自动切换到内置引擎。[引擎源码与许可](./arcade/xiangqi-web/engine/about.html) · [NNUE 使用条件](https://github.com/official-pikafish/Networks)。

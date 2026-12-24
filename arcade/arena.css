@@ -1118,3 +1118,39 @@ body:has(.immersive) {
   .playfield #arena #panel .choice { flex-basis: 100%; }
   .playfield #arena #panel .lineup:has(#up) { flex-basis: 100%; }
 }
+
+/* In-game mixer: keep long local file names and range controls inside the dialog. */
+#popup:has(.mixPanel) {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  padding: clamp(14px, 4vw, 24px);
+}
+.mixPanel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #86acdb45;
+  border-radius: 12px;
+  background: #07182aad;
+}
+#trackName {
+  font-size: 13px;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.mixLevel {
+  display: grid;
+  grid-template-columns: auto 1fr 4ch;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.mixLevel output { text-align: right; }
+.mixLevel input {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  accent-color: var(--accent);
+}

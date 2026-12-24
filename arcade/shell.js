@@ -84,7 +84,8 @@ const Arcade = (() => {
       save();
     }
   }
-  // Playback only: locally bundled, recorded one-shots. No network or synthesis.
+  // Only the five HUD pages load the retro mixer; chess keeps its own player.
+  const retro = window.createRetroMixer?.({game, read, btn, row, $, toast});
   let soundOn = read('hw:effects', true);
   const clips = {
     metal: 'metal-clang',
@@ -104,7 +105,8 @@ const Arcade = (() => {
     return bank.get(key);
   }
   function effect(key, volume = 0.4, speed = 1) {
-    if (!soundOn || document.hidden) return;
+    if (retro) return retro.effect(key, volume);
+    if (!soundOn || document.hidden || !Object.hasOwn(clips, key)) return;
     const clip = sample(key);
     clip.volume = volume;
     clip.preservesPitch = false;
@@ -117,6 +119,7 @@ const Arcade = (() => {
   function freeze(v) {
     if (paused === v) return;
     paused = v;
+    retro?.pause(v);
     handler(v);
   }
   function popup(title, body, close = '返回游戏') {
@@ -134,10 +137,24 @@ const Arcade = (() => {
   $('#settings').onclick = () => {
     popup(
       '游戏设置',
-      row(btn('sfx', '游戏音效'), btn('motion', '减少动效')) +
+      retro ? retro.controls : row(btn('sfx', '游戏音效'), btn('motion', '减少动效')) +
         '<p>进度、战绩和图鉴只保存在本浏览器。可选择自己的背景音乐，仅在本页播放。</p><label class="filePicker">选择本地音乐<input type="file" accept="audio/*" id="musicFile"></label>' +
         row(btn('musicSwitch', music.paused ? '播放音乐' : '暂停音乐', '', !music.src)),
     );
+    const motion = $('#motion');
+    motion.setAttribute('aria-pressed', arena.classList.contains('lessMotion'));
+    motion.onclick = () => {
+      let on = arena.classList.toggle('lessMotion');
+      motion.setAttribute('aria-pressed', on);
+      try {
+        localStorage.setItem('hw:motion', JSON.stringify(on));
+      } catch {}
+    };
+    if (retro) retro.settings();
+    else classicSettings();
+    for (const add of customSettings) add(dialog, $('#dismiss'));
+  };
+  function classicSettings() {
     const sfx = $('#sfx');
     sfx.setAttribute('aria-pressed', soundOn);
     sfx.onclick = () => {
@@ -147,15 +164,6 @@ const Arcade = (() => {
         localStorage.setItem('hw:effects', JSON.stringify(soundOn));
       } catch {}
       if (!soundOn) bank.forEach((clip) => clip.pause());
-    };
-    const motion = $('#motion');
-    motion.setAttribute('aria-pressed', arena.classList.contains('lessMotion'));
-    motion.onclick = () => {
-      let on = arena.classList.toggle('lessMotion');
-      motion.setAttribute('aria-pressed', on);
-      try {
-        localStorage.setItem('hw:motion', JSON.stringify(on));
-      } catch {}
     };
     const play = $('#musicSwitch');
     function toggle() {
@@ -172,8 +180,7 @@ const Arcade = (() => {
       toggle();
     };
     play.onclick = toggle;
-    for (const add of customSettings) add(dialog, $('#dismiss'));
-  };
+  }
   const music = new Audio();
   music.loop = true;
   music.volume = 0.3;
@@ -230,7 +237,11 @@ const Arcade = (() => {
     get paused() {
       return paused;
     },
-    scene: (name) => { arena.dataset.scene = name; },
+    scene: (name) => {
+      if (arena.dataset.scene === name) return;
+      arena.dataset.scene = name;
+      retro?.scene(name);
+    },
     onPause: (fn) => (handler = fn),
     guide: (html) => (helpText = html),
     day,

@@ -179,6 +179,7 @@
     s = t;
     ({ mode, level, w } = t);
     playing = true;
+    A.effect('start');
     tip = hover = -1;
     previous = performance.now();
     draw();
@@ -286,12 +287,14 @@
         start();
       },
       undo: () => {
+        A.effect('undo');
         if (lights) B.toggle(s, s.moves.pop());
         else B.undo(s);
         tip = -1;
         draw();
       },
       hint: () => {
+        A.effect('hint');
         s.hints++;
         if (lights) {
           let ans = B.solve(s);
@@ -310,7 +313,7 @@
   }
   function finish() {
     s.end = 'won';
-    A.effect('bell', 0.5);
+    A.effect('win', 0.5);
     s.stars = Math.max(1, 3 - (s.hints ? 1 : 0) - (lights ? s.moves.length > s.par : s.undo > 0));
     if (pairs) {
       let k = mode + '-' + w;
@@ -325,7 +328,7 @@
     tip = hover = -1;
     if (pairs) {
       if (s.preview > 0 || s.lock > 0 || s.open.includes(i) || s.done.includes(i)) return;
-      A.effect('card', 0.52);
+      if (!s.open.length) A.effect('flip');
       s.open.push(i);
       if (s.open.length === 2) {
         s.tries++;
@@ -337,24 +340,30 @@
           s.open = [];
           if (!stats.found.includes(s.deck[i])) stats.found.push(s.deck[i]);
           if (s.done.length === s.deck.length) finish();
+          else A.effect(s.combo > 1 ? 'combo' : 'match');
         } else {
           s.combo = 0;
           s.lock = 0.8;
+          A.effect('miss', 0.28);
         }
       }
     } else if (lights) {
-      A.effect('wood', 0.58);
       s.moves.push(i);
       B.toggle(s, i);
       if (s.lit.every(Boolean)) finish();
-      else if (s.moves.length === s.limit) s.end = 'lost';
+      else if (s.moves.length === s.limit) {
+        s.end = 'lost';
+        A.effect('lose');
+      } else A.effect(s.lit[i] ? 'on' : 'off', 0.33);
     } else {
-      if (i === s.visited.at(-2)) B.undo(s);
+      const back = i === s.visited.at(-2);
+      if (back) B.undo(s);
       else if (!B.travel(s, i)) return;
-      A.effect('wood', 0.5);
       if (s.visited.length === s.path.length) finish();
-      else if (!s.path.some((p) => B.travel({ ...s, visited: [...s.visited] }, p)))
+      else if (!s.path.some((p) => B.travel({ ...s, visited: [...s.visited] }, p))) {
+        A.effect('blocked');
         A.toast('前路不通，可以撤回或查看提示');
+      } else A.effect(back ? 'undo' : s.fuel.includes(i) ? 'fuel' : s.warp[0] === i ? 'warp' : 'port', 0.31);
     }
     draw();
   }
@@ -408,6 +417,7 @@
           if (s.clock <= 0) {
             s.clock = 0;
             s.end = 'lost';
+            A.effect('lose');
             draw();
             return;
           }
@@ -420,6 +430,7 @@
               let indexes = s.deck.map((_, i) => i).filter((i) => !s.done.includes(i)),
                 cards = indexes.map((i) => s.deck[i]);
               indexes.forEach((i, k) => (s.deck[i] = cards[(k + cards.length - 1) % cards.length]));
+              A.effect('tide');
               A.toast('潮水移动 · 暗牌顺移一格');
             }
             draw();

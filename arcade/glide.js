@@ -98,6 +98,7 @@
     trail = [];
     input = {};
     screen = 'play';
+    A.effect('start');
     A.scene(screen);
     A.arena.style.setProperty('--sky', `url(../arcade/sky${3 + region % 3}.webp)`);
     A.save(s);
@@ -128,7 +129,9 @@
     const won = s.end === 'won',
       eligible = won || mode === 1,
       prev = record();
-    if (eligible && (!prev || (mode === 2 ? time() < prev.time : s.score > prev.score))) {
+    const best = eligible && (!prev || (mode === 2 ? time() < prev.time : s.score > prev.score));
+    A.effect(best && prev ? 'record' : won ? 'win' : 'lose', 0.48);
+    if (best) {
       stats.records[key()] = { score: s.score, time: time(), trace: s.trace };
       if (s.daily)
         for (let k of Object.keys(stats.records))
@@ -171,11 +174,13 @@
     last = now;
     while (acc >= 1000 / 60 && !s.end) {
       acc -= 1000 / 60;
+      const powered = s.powered, lives = s.lives, fuel = s.gates[0].fuel;
       W.step(s, input);
+      if (s.powered && !powered) A.effect('boost', 0.32);
       trail.unshift(s.y);
       if (trail.length > 34) trail.pop();
       if (s.flash === s.tick) {
-        A.effect(s.msg.startsWith('机翼') ? 'heavy' : s.combo ? 'bell' : 'cloth', 0.33);
+        if (!s.end) A.effect(s.lives < lives ? 'crash' : !s.combo ? 'gate' : fuel ? 'charge' : 'ring', 0.38);
         A.save(s);
       }
       if (s.tick % 6 === 0) hud();

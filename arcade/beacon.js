@@ -126,9 +126,11 @@
   }
   function begin(seed) {
     s = Q.create(seed, job, difficulty);
+    A.effect('start');
     render();
   }
   function advance(msg) {
+    if (s.phase === 'camp' || s.phase === 'event') A.effect('equip');
     Q.advance(s, msg);
     render();
   }
@@ -156,6 +158,7 @@
             .map((k, i) => {
               events['route' + i] = () => {
                 Q.enter(s, i);
+                A.effect(k === 6 ? 'boss' : k === 3 ? 'loot' : 'route');
                 if (s.enemy && !stats.enemies.includes(s.enemy.id)) stats.enemies.push(s.enemy.id);
                 render();
               };
@@ -181,7 +184,8 @@
         for (let i = 0; i < 4; i++)
           events['hit' + i] = () => {
             const hit = Q.hit(s, i);
-            A.effect(['metal', 'wood', 'heavy', 'bell'][i], 0.48);
+            const cue = { won: 'win', lost: 'lose', loot: 'loot' }[s.phase];
+            A.effect(cue || (hit.crit ? 'crit' : ['strike', 'guard', 'skill', 'flame'][i]), 0.48);
             if (s.phase === 'loot' || s.phase === 'won') {
               stats.kills++;
               if (stats.kills === 2) A.award('守灯人的认可');
@@ -218,6 +222,7 @@
           events['loot' + i] = () => {
             if (shop) s.coins -= 25;
             Q.equip(s, id);
+            A.effect('equip');
             if (!stats.book.includes(id)) stats.book.push(id);
             advance('获得 ' + Q.items[id][0]);
           };

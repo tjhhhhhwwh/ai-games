@@ -22,3 +22,5 @@ c1-001, c1-002, c1-003, c1-004, c1-005, c1-006, c1-007, c1-009, c1-010, c1-011, 
 古琴《流水》由 Charlie Huang 演奏（附件原录音，未修改），CC BY 2.5 https://creativecommons.org/licenses/by/2.5/ 。
 古琴《广陵散》由管平湖演奏，来自用户提供的象棋工程，原录音未修改。
 落子和绝杀音效见 arcade/xiangqi-web/sfx/CREDITS.txt。
+
+五款单窗口游戏：复古配乐和音效选自 Juhani Junkala（SubspaceAudio）和 obscure music 的 CC0 录音。播放器 Howler.js 2.2.4（MIT）。文件对应关系、来源和许可见 arcade/retro/CREDITS.txt 和 arcade/retro/LICENSE-howler.txt。

@@ -1,0 +1,29 @@
+幻湾 Arcade · 五款单窗口游戏 / Retro audio
+
+All recordings below were published under CC0 1.0:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Juhani Junkala (SubspaceAudio) — 5 Chiptunes (Action)
+https://opengameart.org/content/5-chiptunes-action
+Source: 5 Action Chiptunes By Juhani Junkala.zip (INFO.txt confirms CC0).
+Full recordings, WAV to AAC/M4A, no rearrangement:
+  beacon.m4a  Title Screen  雾灯誓约 · 地图
+  fight.m4a   Level 3       雾灯誓约 · 战斗
+  glide.m4a   Level 2       风隙航线
+  lights.m4a  Ending        潮汐灯阵
+  trail.m4a   Level 1       星港航线
+
+obscure music — moon chime
+https://opengameart.org/content/moon-chime
+  pairs.m4a   tipa16.mp3    深海拾忆 (full recording, transcoded to AAC/M4A)
+
+Juhani Junkala (SubspaceAudio) — 512 Sound Effects (8-bit style)
+https://opengameart.org/content/512-sound-effects-8-bit-style
+Source: The Essential Retro Video Game Sound Effects Collection [512 sounds].zip
+All sfx_*.wav files here are unmodified selections with the original names.
+The author's INFO.txt also confirms CC0. Event mapping: ../retro.js.
+
+howler.core.min.js — Howler.js 2.2.4 (MIT), npm package howler, dist/howler.core.min.js
+https://github.com/goldfire/howler.js/tree/v2.2.4
+Copyright (c) 2013-2020 James Simpson and GoldFire Studios, Inc.
+See LICENSE-howler.txt.
