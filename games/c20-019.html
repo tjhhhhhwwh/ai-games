@@ -9,6 +9,14 @@
 <p class="status">收录时：页面可访问（未实际试玩）。外部状态可能变化，请留意登录和下载要求。</p><div class="game-actions"><a class="primary" href="https://gameslop.live/lab/retro-3d/claude-opus-5-6-maze-1/" target="_blank" rel="noopener noreferrer">前往作品 ↗</a><a class="" href="https://x.com/TheGameSlop/status/2135123322694512871" target="_blank" rel="noopener noreferrer">参考来源 ↗</a></div>
 </div></section>
 <div class="credit">GameSlop · 2026-12-22 收录 · 迷宫 / 模型对照 </div>
-
+<section><h2>配套创作练习 <small>3</small></h2><p>幻湾编写的独立练习，不是原帖摘录。展开后可复制使用。</p><details id="hw-lab-c20-019-1"><summary>回声矿洞 · 基础篇</summary><pre>请写一个可离线运行的单文件网页小游戏《回声矿洞》。用原创几何图形，适配手机和键盘。
+画一个 9×9 的矿洞，玩家用方向键或滑动前进，每走一步只照亮周围一圈。拾取一枚铜铃后抵达出口即可离开。
+验收：矿壁不可穿过，没拿到铜铃时出口显示缺少的物件，重开后铜铃归位。</pre><button class="copy">复制练习</button></details>
+<details id="hw-lab-c20-019-2"><summary>回声矿洞 · 进阶篇</summary><pre>继续完善《回声矿洞》的迷宫生成玩法，保留原有操作与胜负条件。
+增加一次声波探路能力，按下后以玩家为中心每 100 毫秒向可通行的相邻格扩散一层，最多四层。已探明区域以细边保留。
+验收：声波不会穿墙；隔一堵墙的格子必须按真实的绕行距离点亮。</pre><button class="copy">复制练习</button></details>
+<details id="hw-lab-c20-019-3"><summary>回声矿洞 · 专业篇</summary><pre>为《回声矿洞》实现可验证的迷宫生成系统。把规则与画面解耦，交付可运行代码和测试用例。
+用随机深度优先遍历生成连通矿道，再从入口计算路径距离，把出口放在最远的格子之一。保存关卡编号供复玩。
+验收：自动生成 50 张地图，铜铃和出口都可达；输入同一编号能得到完全一致的矿道。</pre><button class="copy">复制练习</button></details></section>
 
 <footer><a href="../#prompts">Prompt 库</a> · <a href="https://github.com/tjhhhhhwwh/ai-games/issues/new">反馈</a></footer></main></body></html>
